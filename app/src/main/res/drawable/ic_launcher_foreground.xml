@@ -27,7 +27,7 @@
     <path
         android:fillColor="#CBD5E1"
         android:pathData="M29,43 L36,46 L35,50 L29,49 Z" />
-    <!-- Armored Jeep / tread chevron below -->
+    <!-- Armored Buggy / tread chevron below -->
     <path
         android:fillColor="#F59E0B"
         android:pathData="M36,61 L70,61 L74,66 L34,66 Z" />

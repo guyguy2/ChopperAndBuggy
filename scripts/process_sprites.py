@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-16-bit Sprite & Backdrop Processor for Chopper & Jeep.
+16-bit Sprite & Backdrop Processor for Chopper & Buggy.
 - Backdrops (bg_*): resized to 1024x576, 0.74x brightness attenuation + vignette.
 - Roadbeds (road_*): cropped horizontally to 512x96 + seamless wrap cross-fade.
 - Sprites: corner BFS #FF00FF flood-fill alpha-cut, interior magenta cutout,
@@ -28,9 +28,9 @@ ROADS = ["road_desert", "road_city", "road_snow", "road_fortress"]
 SPRITES: dict[str, int] = {
     "heli_body_1": 96,
     "heli_body_2": 96,
-    "jeep_body_1": 76,
-    "jeep_body_2": 76,
-    "jeep_turret": 44,
+    "buggy_body_1": 76,
+    "buggy_body_2": 76,
+    "buggy_turret": 44,
     "shield_bubble": 112,
     "enemy_copter_green_1": 68,
     "enemy_copter_green_2": 68,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic 16-bit pixel-art synthesizer for Chopper & Jeep sprites when
+Deterministic 16-bit pixel-art synthesizer for Chopper & Buggy sprites when
 image-generator quota is exhausted:
 - Palette-remaps enemy_copter_gold_1/2 from the generated enemy_copter_green_1/2.
 - Draws crisp outlined, multi-shade 16-bit sprites on native pixel grids

@@ -1,4 +1,4 @@
-# Chopper & Jeep - 16-Bit Silkworm Spiritual Successor Design & Implementation Plan
+# Chopper & Buggy - 16-Bit Silkworm Spiritual Successor Design & Implementation Plan
 
 ## 1. Silkworm Research Summary (1988 Arcade & 1989 Amiga)
 
@@ -21,9 +21,9 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
 - **Tactile Home Controls:** Translated both vehicles cleanly onto home joysticks, keeping Jeep jumping and turret angling responsive alongside smooth Helicopter flight.
 - **Smooth Parallax & Multiplexed Action:** Delivered fluid horizontal scrolling across rich 16-bit vistas with dense enemy waves and clear sprite silhouettes.
 
-### 1.3 How Chopper & Jeep Honors Both Versions
-**Chopper & Jeep** combines the tight, authentic mechanics of Tecmo's 1988 arcade design with the crisp 16-bit presentation and audio discipline of the 1989 Amiga classic, adapted natively for modern Android landscape touch play:
-1. **Full Player Choice of Helicopter or Jeep:** Players pick either the **Wasp-9 Gunship (Helicopter)** or the **Duster-4 ATV (Armored Jeep)** right from the Title screen, with distinct physics, weapons, secondary action (`FOCUS` vs `JUMP`), and per-vehicle personal bests.
+### 1.3 How Chopper & Buggy Honors Both Versions
+**Chopper & Buggy** combines the tight, authentic mechanics of Tecmo's 1988 arcade design with the crisp 16-bit presentation and audio discipline of the 1989 Amiga classic, adapted natively for modern Android landscape touch play:
+1. **Full Player Choice of Helicopter or Buggy:** Players pick either the **Wasp-9 Gunship (Helicopter)** or the **Duster-4 ATV (Armored Buggy)** right from the Title screen, with distinct physics, weapons, secondary action (`FOCUS` vs `JUMP`), and per-vehicle personal bests.
 2. **Optional AI Wingman (`SOLO CLASSIC` vs `+ AI WINGMAN`):** Brings Silkworm's signature 2-vehicle cooperation to solo mobile sessions by pairing the player with a deterministic AI partner driving the complementary vehicle.
 3. **Authentic Risk/Reward Systems:** Includes the modular assembling **Goose** mini-boss for weapon upgrades, **Orange Trigger Pods** that pop Shield Orbs (touch for shield vs shoot 4 times for shrapnel nuke), **Clamshell AA** invulnerability windows, and **Gold Flashing Squadrons** for formation bonuses.
 4. **Selectable Audio Experience (`Amiga Classic` vs `Full Arcade` vs `Off`):** Defaults to **Full Arcade** (title theme + combat/boss loops) with a one-tap **Amiga Classic** mode in Settings that plays the gritty synth-rock Title theme and switches combat to pure punchy SFX just like the 1989 Amiga release.
@@ -32,12 +32,12 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
 
 ## 2. Project Identity, Recommended Decisions & Toolchain
 
-- **Title:** Chopper & Jeep
-- **Repository Directory:** `/Users/guy/dev/android/games/chopper-and-jeep/`
-- **Package ID:** `com.happypuppy.chopperandjeep`
+- **Title:** Chopper & Buggy
+- **Repository Directory:** `/Users/guy/dev/android/games/chopper-and-buggy/`
+- **Package ID:** `com.happypuppy.chopperandbuggy`
 - **Engine & Language:** libGDX `1.14.2` (Kotlin, JVM `17` target)
 - **Recommended Design & UX Decisions:**
-  1. **Play-Safe Original IP Naming:** Uses `Chopper & Jeep`, `Wasp-9` Helicopter, `Duster-4` Jeep, `Goose` Twin-Rotor Mini-Boss, and `MH-C2 Citadel` inspired homage without infringing Tecmo trademarks.
+  1. **Play-Safe Original IP Naming:** Uses `Chopper & Buggy`, `Wasp-9` Helicopter, `Duster-4` Buggy, `Goose` Twin-Rotor Mini-Boss, and `MH-C2 Citadel` inspired homage without infringing Tecmo trademarks.
   2. **16-Bit Neo-Geo / Amiga Pixel Art Style:** Custom cohesive sprites generated on flat `#FF00FF` magenta and alpha-cut via `scripts/process_sprites.py`, paired with 4 parallax widescreen biomes and seamless ground roadbeds.
   3. **Controls:** Landscape dual-thumb layout (`sensorLandscape`) with pointer-isolated left virtual analog stick (`12%` deadzone) + right `FIRE` and contextual `JUMP`/`FOCUS` buttons, plus optional Auto-Fire toggle and full hardware keyboard support.
   4. **Audio Mode Toggle:** Supports `Full Arcade`, `Amiga Classic` (Title synth-rock + combat SFX only), and `Off`, all built on peak-normalized 16-bit mono PCM `.wav` assets.
@@ -52,14 +52,14 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
   - Dependencies: `androidx.core:core-splashscreen:1.2.0`, `com.badlogicgames.gdx:gdx:1.14.2`, `com.badlogicgames.gdx:gdx-backend-android:1.14.2`, `junit:junit:4.13.2`.
   - Workspace compliance: MIT `LICENSE` (`Copyright (c) 2026 guyguy2`), `AGENTS.md` + `CLAUDE.md -> AGENTS.md` symlink, and shared skills synced via:
     ```bash
-    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/chopper-and-jeep
+    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/chopper-and-buggy
     ```
 - **Orientation, Viewport & Playfield Geometry:**
   - Orientation: `sensorLandscape`
   - Viewport: `ExtendViewport(960f, 540f)` (Y-up virtual world coordinates; cover-aspect parallax backdrops ensure 20:9 displays like `Pixel_10` have zero black pillarboxes).
   - Top HUD Bar: `y = 488..540` (`52` virtual units tall, inset clear of top display cutout/status bar), tabular figures (`SCORE`, `HI`, `STAGE`, `WEP`, `SHIELD`, `LIVES`) + `>= 48` unit `PAUSE` button in top-right.
   - Active Combat Arena: `y = 74..488` (`414` units of vertical airspace).
-  - Scrolling Ground Roadbed: `y = 0..74` (`GROUND_Y = 74f`), where the Jeep drives, mines roll, AA guns anchor, and Orange Trigger Pods sit.
+  - Scrolling Ground Roadbed: `y = 0..74` (`GROUND_Y = 74f`), where the Buggy drives, mines roll, AA guns anchor, and Orange Trigger Pods sit.
 - **Reference Templates:**
   - `/Users/guy/dev/android/games/simple-dig/` (16-bit sprite/SFX scripts, Option A modals, R8 rules, `proguard-rules.pro`)
   - `/Users/guy/dev/android/games/meadow-sweep/` (Gradle 9.9.2 / AGP 9.5.2 / `gradle-daemon-jvm.properties` / JDK 21 test toolchain / splash wiring)
@@ -71,7 +71,7 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
 
 ## 3. Gameplay Mechanics & Pure-Kotlin Simulation (`sim/`)
 
-All simulation rules, vehicle physics, enemy/boss state machines, AI wingman logic, scoring, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/chopperandjeep/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
+All simulation rules, vehicle physics, enemy/boss state machines, AI wingman logic, scoring, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/chopperandbuggy/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
 
 ### 3.1 Fixed-Timestep Engine & Determinism
 - **Fixed Step:** `STEP = 1f / 60f` (`60 Hz`), `dt` clamped at `<= 0.05f`, maximum `4` substeps per render frame.
@@ -80,13 +80,13 @@ All simulation rules, vehicle physics, enemy/boss state machines, AI wingman log
 
 ### 3.2 Playable Vehicles & Asymmetrical Combat
 
-| Attribute | Helicopter (`Wasp-9` Gunship) | Armored Jeep (`Duster-4` ATV) |
+| Attribute | Helicopter (`Wasp-9` Gunship) | Armored Buggy (`Duster-4` ATV) |
 |---|---|---|
 | Movement Domain | Free 8-way flight (`x in [44..916]`, `y in [104..466]`) | Ground-bound on `GROUND_Y = 74f` (`x in [44..916]`) |
 | Speed | `260 u/s` horizontal, `230 u/s` vertical | `245 u/s` horizontal |
 | Secondary Action | **FOCUS** (holds both barrels forward in tight high-DPS stream) | **JUMP** (variable height to clear mines, diggers, low shells) |
-| Primary Fire | Simultaneous forward stream + `-40 deg` downward ground stream | Pivoting 5-angle roof turret (`0, 35, 80, 145, 180 deg`) |
-| Defensive Edge | Soars freely above ground mines & digger trucks | Can fire backward (`145 / 180 deg`) to clear rear ambushers |
+| Primary Fire | Simultaneous forward stream + `-40 deg` downward ground stream | Simultaneous straight-forward (`0 deg`) cannon + `45 deg` upward roof turret |
+| Defensive Edge | Soars freely above ground mines & digger trucks | Simultaneous anti-air (`45 deg`) and ground (`0 deg`) coverage |
 | Core Hitbox | `26 x 16` forgiving core inside hull | `24 x 18` compact chassis hitbox |
 
 #### Helicopter Mechanics (`VehicleController.kt`)
@@ -94,20 +94,14 @@ All simulation rules, vehicle physics, enemy/boss state machines, AI wingman log
 - **Normal Fire:** Fires alternating/paired forward horizontal rounds (`vx = +680 u/s`) and downward-angled ground cannon rounds (`vx = +490 u/s, vy = -410 u/s`).
 - **Focus Fire (`FOCUS` held):** Tightens horizontal speed slightly (`0.82x`) and merges the downward barrel forward so all firepower concentrates directly ahead for rapid air-wave and boss destruction.
 
-#### Armored Jeep Mechanics (`VehicleController.kt`)
+#### Armored Buggy Mechanics (`VehicleController.kt`)
 - **Jump Physics:** `JUMP_IMPULSE = 430 u/s`, `GRAVITY = 1150 u/s^2`. Releasing `JUMP` while ascending multiplies upward `vy` by `0.55f` for crisp short-hop vs full-arc control. Includes `80 ms` jump input buffer and `60 ms` coyote grace if leaving a ramp/bump.
-- **5-Zone Turret Aiming:** Driven intuitively from the virtual stick `(aimX, aimY)` so players never wrestle awkward buttons:
-  - Default / Stick Forward or Neutral (`aimX >= -0.25 && aimY < 0.30`): `0 deg` (straight forward)
-  - Stick Forward-Up (`aimX >= 0.15 && aimY >= 0.30`): `35 deg` (diagonal air-ground)
-  - Stick Straight Up (`|aimX| < 0.35 && aimY >= 0.55`): `80 deg` (overhead anti-air)
-  - Stick Back-Up (`aimX <= -0.25 && aimY >= 0.30`): `145 deg` (rear-upper intercept)
-  - Stick Back (`aimX < -0.35 && aimY < 0.30`): `180 deg` (rear horizontal defense while reversing or holding ground)
-- Turret angle persists cleanly when releasing the stick to neutral unless moving forward (`0 deg` quick-snap option or smooth sticky last-aimed direction when reversing). Visual aiming reticle pip (`22 u` ahead of muzzle) makes the active turret angle unmistakable.
+- **Dual Weapon Mount:** Fires both a straight-forward (`0 deg`) hood cannon and a `45 deg` upward-angled roof turret simultaneously (`isAngledShot = false` on forward shots, `isAngledShot = true` on `45 deg` turret shots). Visual aiming reticle pips ahead of both muzzles show the dual firing lines clearly.
 
 ### 3.3 Optional Twin Mode (`+ AI Wingman`)
 - Toggled on the Title / Mission Launch card (`SOLO CLASSIC` vs `+ AI WINGMAN`).
-- **AI Helicopter Wingman** (when player picks Jeep): Orbits upper-mid left/center airspace (`y ~ 260..390`), dodges nearby bullets/missiles via simple repulsion vector, intercepts incoming `SCOUT_COPTER` waves and drops ground fire on `CLAMSHELL_AA`.
-- **AI Jeep Wingman** (when player picks Helicopter): Patrols lower-left highway (`x ~ 110..340`), automatically jumps incoming `ROLLING_MINE` and `DIGGER_TRUCK` hazards using lookahead ray checks, and rotates turret toward nearby threats.
+- **AI Helicopter Wingman** (when player picks Buggy): Orbits upper-mid left/center airspace (`y ~ 260..390`), dodges nearby bullets/missiles via simple repulsion vector, intercepts incoming `SCOUT_COPTER` waves and drops ground fire on `CLAMSHELL_AA`.
+- **AI Buggy Wingman** (when player picks Helicopter): Patrols lower-left highway (`x ~ 110..340`), automatically jumps incoming `ROLLING_MINE` and `DIGGER_TRUCK` hazards using lookahead ray checks, and fires both forward and `45 deg` upward at threats.
 - **Balance Rules:** Wingman deals `45%` of player projectile damage, cannot steal player power-up triggers accidentally (passes safely over Orange Pods without popping unless player shoots, collects nothing), and never deducts player lives: if struck, the Wingman enters a `6.0 s` smoke-out repair retreat offscreen and flies/drives back in. High scores tag runs clearly (`SOLO` vs `TWIN`).
 
 ### 3.4 Power-Up Economy, Weapon Tiers & Signature Shield / Shrapnel Nuke
@@ -131,10 +125,10 @@ All simulation rules, vehicle physics, enemy/boss state machines, AI wingman log
 | `SCOUT_COPTER` | Air | Enters in 3-4 unit formations (Green standard or Gold bonus) along sine/swoop paths; fires aimed single plasma bolts. | `150` (`+1,000` full Gold wave) |
 | `HOMING_MISSILE` | Air | Curving exhaust-trailed missiles fired by heavy copters or rocket trucks; destructible mid-air with player fire. | `100` |
 | `CLAMSHELL_AA` | Ground | Armored gun turret anchored to roadbed. Cycles `1.6 s` CLOSED (invulnerable; player bullets spark/ricochet) -> `2.0 s` OPEN (vulnerable; fires 3-way flak spread). | `300` |
-| `BATTLE_TANK` | Ground | Heavy tracked vehicle rolling left; absorbs multiple hits, fires horizontal shells (Jeep must jump) and high parabolic arcs. | `400` |
+| `BATTLE_TANK` | Ground | Heavy tracked vehicle rolling left; absorbs multiple hits, fires horizontal shells (Buggy must jump) and high parabolic arcs. | `400` |
 | `ROCKET_TRUCK` | Ground | Mobile SAM carrier launching vertical missiles that curve toward Helicopter altitude. | `350` |
-| `DIGGER_TRUCK` | Ground | Low armored bulldozer charging rapidly along `GROUND_Y`. Impervious to horizontal Jeep fire from afar until hit by upward/downward angle or jumped cleanly by Jeep. | `250` |
-| `ROLLING_MINE` | Ground | Spiked kinetic mine rolling left along `GROUND_Y`. Can be shot (`100` pts) or cleanly jumped over by the Jeep. | `100` |
+| `DIGGER_TRUCK` | Ground | Low armored bulldozer charging rapidly along `GROUND_Y`. Impervious to horizontal Buggy fire from afar until hit by upward/downward angle or jumped cleanly by Buggy. | `250` |
+| `ROLLING_MINE` | Ground | Spiked kinetic mine rolling left along `GROUND_Y`. Can be shot (`100` pts) or cleanly jumped over by the Buggy. | `100` |
 | `THE_GOOSE` | Air Mini-Boss | Triggers every `30` enemy kills (and guaranteed mid-stage checkpoint). Warning klaxon sounds; 3 armored hull segments fly in from opposite edges and lock together. Fires twin cannon + homing missiles (`260` HP scaled by stage). Drops `WEAPON_CORE`. | `3,000` |
 
 ### 3.6 Biomes, 8 Handcrafted Stages & 4 Multi-Part Bosses (`StageCatalog.kt`)
@@ -144,7 +138,7 @@ Stages progress `1 -> 8` across 4 distinct visual biomes (stages `1..4` establis
    - Warm amber canyon mesa parallax, dusty tarmac roadbed, heavy Scout Copters, Clamshell AA, Rolling Mines, Digger Trucks.
    - **Boss 1: Goliath Twin-Rotor Command Gunship** (`650` HP total across destructible Nose Cannon, Belly Rocket Bay, and Armored Core).
 2. **Stages 2 & 6 - Midnight Ruined City:**
-   - Searchlight-swept silhouette skyline, shattered highway overpass, Rear-ambush copters (showcasing Jeep rear-turret defense), Battle Tanks, Rocket Trucks.
+   - Searchlight-swept silhouette skyline, shattered highway overpass, Rear-ambush copters, Battle Tanks, Rocket Trucks.
    - **Boss 2: Iron Crawler Armored Siege Train** (`820` HP across 3 rolling armored cars with elevating flak turrets + rear locomotive reactor).
 3. **Stages 3 & 7 - Alpine Snow Pass:**
    - Crisp twilight peaks, blizzard-dusted mountain road, high-speed dive squadrons, camouflaged Clamshell AAs, Homing Missile salvos.
@@ -179,7 +173,7 @@ Follow `/Users/guy/dev/android/games/common_ui/ASSET_PIPELINE.md` strictly so al
 - **Chroma-Key Rules:** All foreground sprites generated `1:1` on flat solid `#FF00FF` magenta with generous margins, zero floor shadow, explicit facing direction (`facing RIGHT` for player vehicles/shots; `facing LEFT` for opposing enemies/bosses), and **strictly no pink or magenta colors anywhere on subjects** (use ember-orange, cobalt-cyan, gold, olive-drab, crimson-red, and gunmetal grey).
 - **Post-Processing & QA:**
   - `scripts/process_sprites.py` runs via `uv run --no-project --with pillow --with numpy` to perform corner-seeded 4-neighbor BFS flood-fill alpha-cut, enclosed interior cutout pass, 2px magenta edge despill, tight-crop + resize, and dark checkerboard (`#1C1412` / `#2C201C`) contact-sheet rendering.
-  - Visually inspect the contact sheet before Phase 3 to guarantee zero uncut magenta pockets (between helicopter skids, rotor masts, jeep roll-cage, or turret spokes) and zero clipped outlines.
+  - Visually inspect the contact sheet before Phase 3 to guarantee zero uncut magenta pockets (between helicopter skids, rotor masts, buggy roll-cage, or turret spokes) and zero clipped outlines.
 
 ### 4.2 Complete Visual Asset Manifest (`app/src/main/assets/`)
 
@@ -192,8 +186,8 @@ Follow `/Users/guy/dev/android/games/common_ui/ASSET_PIPELINE.md` strictly so al
   - `road_desert.png`, `road_city.png`, `road_snow.png`, `road_fortress.png`
 - **Player Vehicles & Props (`sprites/`):**
   - `heli_body_1.png`, `heli_body_2.png` (Wasp-9 gunship, 2 rotor-blur / exhaust frames, `96` w)
-  - `jeep_body_1.png`, `jeep_body_2.png` (Duster-4 armored jeep wheel-spin frames, `76` w)
-  - `jeep_turret.png` (isolated pivoting roof gunner/barrel sprite rotated smoothly to `0/35/80/145/180 deg`)
+  - `buggy_body_1.png`, `buggy_body_2.png` (Duster-4 armored buggy wheel-spin frames, `76` w)
+  - `buggy_turret.png` (isolated cannon/turret sprite mounted forward at `0 deg` and on roof at `45 deg`)
   - `shield_bubble.png` (translucent cyan hexagonal energy aura)
 - **Enemies, Goose & Bosses (`sprites/`):**
   - `enemy_copter_green_1.png`, `enemy_copter_green_2.png`
@@ -220,9 +214,9 @@ Follow `/Users/guy/dev/android/games/common_ui/ASSET_PIPELINE.md` strictly so al
 Synthesize all audio as `22050 Hz` 16-bit mono PCM `.wav` files (zero external licensing risk, instant `SoundPool` load, verified with `ffmpeg -af volumedetect`):
 - **22 Peak-Normalized SFX (`-0.7 dB` peak):**
   - `heli_gun.wav` (punchy rapid autocannon burst)
-  - `jeep_gun.wav` (crisp heavy rifle/turret snap)
-  - `jeep_jump.wav` (hydraulic spring + boost whoosh)
-  - `jeep_land.wav` (suspension thud)
+  - `buggy_gun.wav` (crisp heavy rifle/turret snap)
+  - `buggy_jump.wav` (hydraulic spring + boost whoosh)
+  - `buggy_land.wav` (suspension thud)
   - `rotor_loop.wav` (subtle low-pass helicopter chop loop, silenced cleanly on `PAUSED` / `onPause()`)
   - `ricochet_metal.wav` (high-pitched metallic ping when shooting closed Clamshell AA)
   - `goose_klaxon.wav` (urgent 2-tone military alert before Goose enters)
@@ -257,10 +251,10 @@ Synthesize all audio as `22050 Hz` 16-bit mono PCM `.wav` files (zero external l
 - **Pointer Isolation:** Every active finger is tracked strictly by `pointer` index (`stickPointerId`, `firePointerId`, `secondaryPointerId`). A thumb holding `FIRE` or tapping `JUMP`/`FOCUS` never hijacks or resets the left analog stick.
 - **Left Virtual Analog Stick:** Anchored in lower-left safe zone (`center ~ (118, 118)`, `maxRadius = 62f`, `12%` deadzone, smooth clamped output `[-1, 1]`).
   - For Helicopter: steers smooth 8-way flight.
-  - For Jeep: X-axis drives left/right along roadbed; `(X, Y)` vector drives the 5-angle pivoting turret seamlessly.
+  - For Buggy: X-axis drives left/right along roadbed; simultaneous forward (`0 deg`) and roof (`45 deg`) firing.
 - **Right Action Cluster:** Anchored in lower-right safe zone, inset `>= 20` units clear of edges and Android gesture bars:
   - Primary `FIRE` button (`radius = 44f`, `>= 88` u diameter >= `48dp` touch floor), shows glow ring when Auto-Fire is active.
-  - Secondary contextual button (`radius = 36f`, `>= 72` u diameter): labeled **`JUMP`** (emerald/amber highlight) when piloting Jeep; labeled **`FOCUS`** (cyan lock icon) when piloting Helicopter.
+  - Secondary contextual button (`radius = 36f`, `>= 72` u diameter): labeled **`JUMP`** (emerald/amber highlight) when piloting Buggy; labeled **`FOCUS`** (cyan lock icon) when piloting Helicopter.
 - **Hardware Keyboard Support:** Arrow keys / `WASD` move/aim, `Space` / `Z` fire, `X` / `Shift` jump or focus, `P` / `Esc` / Android `BACK` pause/resume cleanly.
 
 ### 5.2 HappyPuppyApps Option A Dark-First UI & Modals (`CombatHudAndModals.kt`)
@@ -270,7 +264,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 - **Automated WCAG Contrast Verification:** Add a JVM unit test (`ThemeContrastTest.kt`) asserting `>= 4.5:1` contrast for all text/background pairs and `>= 3.0:1` for UI accents.
 - **Top HUD Bar (`52` u height):** Tabular numerals for `SCORE`, `HI`, `STG`, Weapon Tier badge (`W1/W2/W3`), Shield countdown bar when active, Goose warning banner/gauge, Lives icons (`<= 5`), and `>= 48` u `PAUSE` button.
 - **Title / Mission Launch Card (`READY`):**
-  - Compact 2-column vehicle selector cards (**Wasp-9 Helicopter** vs **Duster-4 Jeep**) showing mini vehicle sprite, weapon summary, and per-vehicle High Score.
+  - Compact 2-column vehicle selector cards (**Wasp-9 Helicopter** vs **Duster-4 Buggy**) showing mini vehicle sprite, weapon summary, and per-vehicle High Score.
   - Mode pill toggle: **`SOLO CLASSIC`** vs **`+ AI WINGMAN`**.
   - Primary **`LAUNCH MISSION`** CTA + **`SETTINGS`** and **`HOW TO PLAY`** (concise 1-card tip showing Shield Orb touch vs shoot-to-nuke mechanic).
 - **Pause, Stage Clear & Game Over Modals:**
@@ -280,7 +274,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
   1. **Audio & Feedback:** Sound Effects (`On/Off`), Music Mode (`Full Arcade` / `Amiga Classic` / `Off`), Haptics (`On/Off`).
   2. **Gameplay & Controls:** Auto-Fire (`Off` / `On`), Default Mode (`Solo` / `Wingman`).
   3. **Accessibility:** Reduced Motion / Screen Shake (`Off` / `On`, OR'd with system `ANIMATOR_DURATION_SCALE == 0`).
-  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Chopper & Jeep** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, Privacy Policy link placeholder / MIT License info).
+  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Chopper & Buggy** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, Privacy Policy link placeholder / MIT License info).
 - **Splash & Studio Intro (`StartupSplashController.kt`):**
   - Android 12+ system splash (`#0B1020`, vector icon, `splash_branding_happy_puppy.webp`), seamlessly transitioning into the `~1.1 s` tap-to-skip Happy Puppy Presents + game emblem intro.
 
@@ -289,7 +283,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ## 6. Kotlin + libGDX Architecture & Exact File Layout
 
 ```text
-/Users/guy/dev/android/games/chopper-and-jeep/
+/Users/guy/dev/android/games/chopper-and-buggy/
 ├── AGENTS.md
 ├── CLAUDE.md -> AGENTS.md
 ├── LICENSE                                  # MIT License (Copyright (c) 2026 guyguy2)
@@ -317,15 +311,15 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │   │   ├── sfx/                     # 22 peak-normalized WAV SFX
         │   │   └── sprites/                 # Backdrops, roads, vehicles, enemies, Goose, bosses, VFX
         │   ├── res/                         # Adaptive launcher icon + #0B1020 splash theme + strings.xml
-        │   └── java/com/happypuppy/chopperandjeep/
+        │   └── java/com/happypuppy/chopperandbuggy/
         │       ├── AndroidLauncher.kt       # Splash hold, edge-to-edge dark bars, ANIMATOR_DURATION_SCALE
-        │       ├── ChopperAndJeepGdxGame.kt # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
+        │       ├── ChopperAndBuggyGdxGame.kt # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
         │       ├── sim/                     # 100% PURE KOTLIN (zero android.* / com.badlogic.gdx.* imports)
         │       │   ├── CombatModels.kt      # VehicleType, PlayMode, GamePhase, EnemyType, Event, HudState
         │       │   ├── StageCatalog.kt      # 4 biomes, 8 scripted/wave stages, Loop 2+ scaling, boss configs
-        │       │   ├── VehicleController.kt # Heli 8-way/Focus & Jeep Jump/5-angle turret physics
+        │       │   ├── VehicleController.kt # Heli 8-way/Focus & Buggy Jump/dual 0+45-deg turret physics
         │       │   ├── EnemyAndBossAi.kt    # Scout waves, Clamshell AA, Tanks, Goose 3-part assembly, 4 Bosses
-        │       │   ├── WingmanAi.kt         # Deterministic AI Helicopter / AI Jeep partner behaviors
+        │       │   ├── WingmanAi.kt         # Deterministic AI Helicopter / AI Buggy partner behaviors
         │       │   ├── CombatSimulation.kt  # Core 60 Hz collision, Orange Pod Shield/Shrapnel Nuke, scoring
         │       │   ├── CombatEngine.kt      # Fixed-timestep accumulator + event buffer + snapshot builder
         │       │   └── CombatSaveCodec.kt   # Corruption-safe high score & mid-run settings codec
@@ -343,8 +337,8 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │       │   └── CombatHudAndModals.kt # HUD, Vehicle Select Title, Pause, Stage Clear, Game Over, Settings, About
         │       └── data/
         │           └── GameRepository.kt    # Local Preferences (per-vehicle/mode scores, music mode, toggles)
-        └── test/java/com/happypuppy/chopperandjeep/sim/
-            ├── VehicleMechanicsTest.kt      # Heli Focus, Jeep Jump buffer/coyote/cut, 5-angle turret aiming
+        └── test/java/com/happypuppy/chopperandbuggy/sim/
+            ├── VehicleMechanicsTest.kt      # Heli Focus, Buggy Jump buffer/coyote/cut, dual 0/45-deg fire
             ├── ShieldAndGooseTest.kt        # Orange Pod -> Shield collect vs 4-hit Shrapnel Nuke, Goose assembly
             ├── EnemyAndBossTest.kt          # Clamshell AA armor window, rolling mines, all 4 bosses, Loop 2+
             ├── WingmanAndScoringTest.kt     # AI Wingman non-life-loss repair retreat, Gold wave bonus, 1-UPs
@@ -357,12 +351,12 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ## 7. Phased Implementation & Verification Plan
 
 ### Phase 1: Repository Scaffold, Pure-Kotlin Simulation & JVM Tests
-1. Create `/Users/guy/dev/android/games/chopper-and-jeep/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
+1. Create `/Users/guy/dev/android/games/chopper-and-buggy/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
 2. Implement all `sim/` modules (`CombatModels.kt`, `StageCatalog.kt`, `VehicleController.kt`, `EnemyAndBossAi.kt`, `WingmanAi.kt`, `CombatSimulation.kt`, `CombatEngine.kt`, `CombatSaveCodec.kt`) with zero Android/libGDX imports.
-3. Write `>= 30` deterministic JVM unit tests verifying Helicopter Focus fire, Jeep variable jump + 5-angle turret aiming, Orange Trigger Pod -> Shield Orb touch vs 4-hit Shrapnel Smart-Bomb, Clamshell AA invulnerability window, Goose 3-segment assembly & Weapon Core drops, Gold Squadron bonus, AI Wingman non-life-loss repair behavior, 4-boss progression + Loop 2+, extra lives, and WCAG contrast ratios.
+3. Write `>= 30` deterministic JVM unit tests verifying Helicopter Focus fire, Buggy variable jump + dual forward/45-deg turret firing, Orange Trigger Pod -> Shield Orb touch vs 4-hit Shrapnel Smart-Bomb, Clamshell AA invulnerability window, Goose 3-segment assembly & Weapon Core drops, Gold Squadron bonus, AI Wingman non-life-loss repair behavior, 4-boss progression + Loop 2+, extra lives, and WCAG contrast ratios.
 
 ### Phase 2: Custom 16-Bit Art, Contact-Sheet QA & Normalized Audio
-1. Launch parallel `image-generator` subagents using the unified 16-bit SNES/Neo-Geo/Amiga arcade prefix to generate the 4 biome backdrops, 4 seamless roadbed tiles, Helicopter/Jeep/turret sprites, all enemy units, 3-part Goose, 4 bosses, Orange Pod/Shield Orb/Weapon Core, projectiles, and explosion frames.
+1. Launch parallel `image-generator` subagents using the unified 16-bit SNES/Neo-Geo/Amiga arcade prefix to generate the 4 biome backdrops, 4 seamless roadbed tiles, Helicopter/Buggy/turret sprites, all enemy units, 3-part Goose, 4 bosses, Orange Pod/Shield Orb/Weapon Core, projectiles, and explosion frames.
 2. Run `scripts/process_sprites.py` for BFS alpha-cut, interior cutout, 2px magenta despill, tight-crop/resize, and dark checkerboard contact-sheet generation; visually inspect the contact sheet and regenerate any sprite with artifacts or clipped edges.
 3. Copy `/Users/guy/dev/android/common/puppy_logo_w_word.png` to `assets/images/happy_puppy_logo.png` and wire `arcade_ui.fnt/.png` plus adaptive launcher and `#0B1020` splash resources.
 4. Run `scripts/generate_sfx.py` to synthesize all `22` SFX (`-0.7 dB` peak) and `4` music tracks (`-6.0 dB` peak) and verify loudness on every file via `ffmpeg -af volumedetect`.
@@ -370,7 +364,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ### Phase 3: Rendering, Multi-Touch Controls, Audio & Option A UI
 1. Implement `CombatSprites.kt`, `ParallaxRenderer.kt` (cover-aspect scaling + scrolling roadbeds), and `CombatRenderer.kt` (strict painter's order, pooled particles/projectiles, `GL_BLEND` hygiene, zero per-frame allocations).
 2. Implement `CombatInputController.kt` (pointer-isolated virtual analog stick + `FIRE` + `JUMP`/`FOCUS` + hardware keyboard) and `CombatAudioController.kt` (cooldown-throttled SFX, `rotor_loop` lifecycle, `Full Arcade` / `Amiga Classic` / `Off` music modes, haptics, `reducedMotion` screen shake).
-3. Implement `GameUiPrimitives.kt`, `StartupSplashController.kt`, `CombatHudAndModals.kt`, `GameRepository.kt`, `ChopperAndJeepGdxGame.kt`, and `AndroidLauncher.kt`.
+3. Implement `GameUiPrimitives.kt`, `StartupSplashController.kt`, `CombatHudAndModals.kt`, `GameRepository.kt`, `ChopperAndBuggyGdxGame.kt`, and `AndroidLauncher.kt`.
 
 ### Phase 4: Full Verification Gate, `Pixel_10` Smoke Test & Local Commit
 1. Run full Gradle verification:
@@ -381,6 +375,6 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 2. Verify `16 KB` ELF page alignment (`align 2**14` or `2**16`) on all `lib/arm64-v8a/*.so` and `x86_64` entries inside `app-release.apk` via `llvm-objdump -p`.
 3. Install and smoke-test `app-release.apk` on `Pixel_10` (`-s emulator-5564`):
    - Measure cold start via `am start -W`.
-   - Exercise Title (Helicopter vs Jeep + AI Wingman toggle), live Helicopter combat, live Jeep combat (jump + turret aim), Boss/Goose encounter, Pause/Resume + `HOME` auto-pause, Settings (`Amiga Classic` music mode toggle, Auto-Fire, Reduced Motion), and About screen.
+   - Exercise Title (Helicopter vs Buggy + AI Wingman toggle), live Helicopter combat, live Buggy combat (jump + dual fire), Boss/Goose encounter, Pause/Resume + `HOME` auto-pause, Settings (`Amiga Classic` music mode toggle, Auto-Fire, Reduced Motion), and About screen.
    - Confirm clean `logcat` (zero crashes/ANRs/OpenGL errors) and capture verified screenshots into `screenshots/`.
 4. Write `README.md` with screenshot gallery, Silkworm heritage & mechanics overview, architecture tree, and `[MIT](LICENSE)` link, then initialize local git and commit verified changes cleanly on `main` (never push to remote or publish to Google Play without explicit approval).

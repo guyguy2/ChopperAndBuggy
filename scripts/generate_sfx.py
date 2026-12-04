@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Chopper & Jeep.
+Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Chopper & Buggy.
 Synthesizes:
 - 22 SFX in app/src/main/assets/sfx/ peak-normalized to -0.7 dB.
 - 4 BGM / stinger tracks in app/src/main/assets/music/ peak-normalized to -6.0 dB.
@@ -148,22 +148,22 @@ def synth_sfx() -> dict[str, np.ndarray]:
     gun = 0.65 * pulse_sweep(880, 190, dur, 0.25) + 0.55 * bandpass(chip_noise(dur, 4, 101), 900, 4200)
     out["heli_gun"] = gun * np.exp(-t_axis(dur) * 42.0)
 
-    # 2. jeep_gun: crisp heavy turret cannon snap
+    # 2. buggy_gun: crisp heavy turret cannon snap
     dur = 0.09
     gun_j = 0.7 * pulse_sweep(620, 140, dur, 0.35) + 0.6 * bandpass(chip_noise(dur, 5, 102), 500, 3200)
-    out["jeep_gun"] = gun_j * np.exp(-t_axis(dur) * 34.0)
+    out["buggy_gun"] = gun_j * np.exp(-t_axis(dur) * 34.0)
 
-    # 3. jeep_jump: hydraulic spring + upward boost whoosh
+    # 3. buggy_jump: hydraulic spring + upward boost whoosh
     dur = 0.20
     t = t_axis(dur)
     jmp = 0.75 * pulse_sweep(210, 690, dur, 0.25) + 0.35 * sine_sweep(180, 520, dur)
-    out["jeep_jump"] = jmp * adsr_env(len(t), 0.004, 0.05, 0.6, 0.05)
+    out["buggy_jump"] = jmp * adsr_env(len(t), 0.004, 0.05, 0.6, 0.05)
 
-    # 4. jeep_land: heavy suspension thud
+    # 4. buggy_land: heavy suspension thud
     dur = 0.13
     t = t_axis(dur)
     land = 0.8 * sine_sweep(155, 48, dur) + 0.45 * lowpass(chip_noise(dur, 10, 104), 600)
-    out["jeep_land"] = land * np.exp(-t * 28.0)
+    out["buggy_land"] = land * np.exp(-t * 28.0)
 
     # 5. rotor_loop: seamless integer-cycle helicopter chop loop (12 Hz blade thump)
     dur = 0.50  # 6 exact blade cycles at 12 Hz
