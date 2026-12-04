@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="sharedpref" path="rotor_and_tread_prefs.xml" />
+        <include domain="sharedpref" path="chopper_and_jeep_prefs.xml" />
     </cloud-backup>
     <device-transfer>
-        <include domain="sharedpref" path="rotor_and_tread_prefs.xml" />
+        <include domain="sharedpref" path="chopper_and_jeep_prefs.xml" />
     </device-transfer>
 </data-extraction-rules>

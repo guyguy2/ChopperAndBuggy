@@ -1,4 +1,4 @@
-# Rotor & Tread - 16-Bit Silkworm Spiritual Successor Design & Implementation Plan
+# Chopper & Jeep - 16-Bit Silkworm Spiritual Successor Design & Implementation Plan
 
 ## 1. Silkworm Research Summary (1988 Arcade & 1989 Amiga)
 
@@ -21,8 +21,8 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
 - **Tactile Home Controls:** Translated both vehicles cleanly onto home joysticks, keeping Jeep jumping and turret angling responsive alongside smooth Helicopter flight.
 - **Smooth Parallax & Multiplexed Action:** Delivered fluid horizontal scrolling across rich 16-bit vistas with dense enemy waves and clear sprite silhouettes.
 
-### 1.3 How Rotor & Tread Honors Both Versions
-**Rotor & Tread** combines the tight, authentic mechanics of Tecmo's 1988 arcade design with the crisp 16-bit presentation and audio discipline of the 1989 Amiga classic, adapted natively for modern Android landscape touch play:
+### 1.3 How Chopper & Jeep Honors Both Versions
+**Chopper & Jeep** combines the tight, authentic mechanics of Tecmo's 1988 arcade design with the crisp 16-bit presentation and audio discipline of the 1989 Amiga classic, adapted natively for modern Android landscape touch play:
 1. **Full Player Choice of Helicopter or Jeep:** Players pick either the **Wasp-9 Gunship (Helicopter)** or the **Duster-4 ATV (Armored Jeep)** right from the Title screen, with distinct physics, weapons, secondary action (`FOCUS` vs `JUMP`), and per-vehicle personal bests.
 2. **Optional AI Wingman (`SOLO CLASSIC` vs `+ AI WINGMAN`):** Brings Silkworm's signature 2-vehicle cooperation to solo mobile sessions by pairing the player with a deterministic AI partner driving the complementary vehicle.
 3. **Authentic Risk/Reward Systems:** Includes the modular assembling **Goose** mini-boss for weapon upgrades, **Orange Trigger Pods** that pop Shield Orbs (touch for shield vs shoot 4 times for shrapnel nuke), **Clamshell AA** invulnerability windows, and **Gold Flashing Squadrons** for formation bonuses.
@@ -32,12 +32,12 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
 
 ## 2. Project Identity, Recommended Decisions & Toolchain
 
-- **Title:** Rotor & Tread
-- **Repository Directory:** `/Users/guy/dev/android/games/rotor-and-tread/`
-- **Package ID:** `com.happypuppy.rotorandtread`
+- **Title:** Chopper & Jeep
+- **Repository Directory:** `/Users/guy/dev/android/games/chopper-and-jeep/`
+- **Package ID:** `com.happypuppy.chopperandjeep`
 - **Engine & Language:** libGDX `1.14.2` (Kotlin, JVM `17` target)
 - **Recommended Design & UX Decisions:**
-  1. **Play-Safe Original IP Naming:** Uses `Rotor & Tread`, `Wasp-9` Helicopter, `Duster-4` Jeep, `Goose` Twin-Rotor Mini-Boss, and `MH-C2 Citadel` inspired homage without infringing Tecmo trademarks.
+  1. **Play-Safe Original IP Naming:** Uses `Chopper & Jeep`, `Wasp-9` Helicopter, `Duster-4` Jeep, `Goose` Twin-Rotor Mini-Boss, and `MH-C2 Citadel` inspired homage without infringing Tecmo trademarks.
   2. **16-Bit Neo-Geo / Amiga Pixel Art Style:** Custom cohesive sprites generated on flat `#FF00FF` magenta and alpha-cut via `scripts/process_sprites.py`, paired with 4 parallax widescreen biomes and seamless ground roadbeds.
   3. **Controls:** Landscape dual-thumb layout (`sensorLandscape`) with pointer-isolated left virtual analog stick (`12%` deadzone) + right `FIRE` and contextual `JUMP`/`FOCUS` buttons, plus optional Auto-Fire toggle and full hardware keyboard support.
   4. **Audio Mode Toggle:** Supports `Full Arcade`, `Amiga Classic` (Title synth-rock + combat SFX only), and `Off`, all built on peak-normalized 16-bit mono PCM `.wav` assets.
@@ -52,7 +52,7 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
   - Dependencies: `androidx.core:core-splashscreen:1.2.0`, `com.badlogicgames.gdx:gdx:1.14.2`, `com.badlogicgames.gdx:gdx-backend-android:1.14.2`, `junit:junit:4.13.2`.
   - Workspace compliance: MIT `LICENSE` (`Copyright (c) 2026 guyguy2`), `AGENTS.md` + `CLAUDE.md -> AGENTS.md` symlink, and shared skills synced via:
     ```bash
-    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/rotor-and-tread
+    bash /Users/guy/dev/android/android-hub/scripts/sync-skills.sh --repo /Users/guy/dev/android/games/chopper-and-jeep
     ```
 - **Orientation, Viewport & Playfield Geometry:**
   - Orientation: `sensorLandscape`
@@ -71,7 +71,7 @@ Coded by Ronald Pieket Weeserik with pixel art by Ned Langman and audio by **Bar
 
 ## 3. Gameplay Mechanics & Pure-Kotlin Simulation (`sim/`)
 
-All simulation rules, vehicle physics, enemy/boss state machines, AI wingman logic, scoring, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/rotorandtread/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
+All simulation rules, vehicle physics, enemy/boss state machines, AI wingman logic, scoring, and save codecs live in 100% pure Kotlin under `app/src/main/java/com/happypuppy/chopperandjeep/sim/` with zero `android.*` or `com.badlogic.gdx.*` imports so `./gradlew :app:testDebugUnitTest` executes deterministically on the JVM in under a second.
 
 ### 3.1 Fixed-Timestep Engine & Determinism
 - **Fixed Step:** `STEP = 1f / 60f` (`60 Hz`), `dt` clamped at `<= 0.05f`, maximum `4` substeps per render frame.
@@ -280,7 +280,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
   1. **Audio & Feedback:** Sound Effects (`On/Off`), Music Mode (`Full Arcade` / `Amiga Classic` / `Off`), Haptics (`On/Off`).
   2. **Gameplay & Controls:** Auto-Fire (`Off` / `On`), Default Mode (`Solo` / `Wingman`).
   3. **Accessibility:** Reduced Motion / Screen Shake (`Off` / `On`, OR'd with system `ANIMATOR_DURATION_SCALE == 0`).
-  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Rotor & Tread** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, Privacy Policy link placeholder / MIT License info).
+  4. **Data & About:** Reset High Scores (guarded by confirmation dialog with **`Cancel`** safe default) and **About Chopper & Jeep** (`versionName (versionCode)`, Happy Puppy badge, `"Offline-first - No data collected"`, Privacy Policy link placeholder / MIT License info).
 - **Splash & Studio Intro (`StartupSplashController.kt`):**
   - Android 12+ system splash (`#0B1020`, vector icon, `splash_branding_happy_puppy.webp`), seamlessly transitioning into the `~1.1 s` tap-to-skip Happy Puppy Presents + game emblem intro.
 
@@ -289,7 +289,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ## 6. Kotlin + libGDX Architecture & Exact File Layout
 
 ```text
-/Users/guy/dev/android/games/rotor-and-tread/
+/Users/guy/dev/android/games/chopper-and-jeep/
 ├── AGENTS.md
 ├── CLAUDE.md -> AGENTS.md
 ├── LICENSE                                  # MIT License (Copyright (c) 2026 guyguy2)
@@ -317,9 +317,9 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │   │   ├── sfx/                     # 22 peak-normalized WAV SFX
         │   │   └── sprites/                 # Backdrops, roads, vehicles, enemies, Goose, bosses, VFX
         │   ├── res/                         # Adaptive launcher icon + #0B1020 splash theme + strings.xml
-        │   └── java/com/happypuppy/rotorandtread/
+        │   └── java/com/happypuppy/chopperandjeep/
         │       ├── AndroidLauncher.kt       # Splash hold, edge-to-edge dark bars, ANIMATOR_DURATION_SCALE
-        │       ├── RotorAndTreadGdxGame.kt  # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
+        │       ├── ChopperAndJeepGdxGame.kt # Thin ApplicationAdapter, ExtendViewport(960, 540), lifecycle
         │       ├── sim/                     # 100% PURE KOTLIN (zero android.* / com.badlogic.gdx.* imports)
         │       │   ├── CombatModels.kt      # VehicleType, PlayMode, GamePhase, EnemyType, Event, HudState
         │       │   ├── StageCatalog.kt      # 4 biomes, 8 scripted/wave stages, Loop 2+ scaling, boss configs
@@ -343,7 +343,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
         │       │   └── CombatHudAndModals.kt # HUD, Vehicle Select Title, Pause, Stage Clear, Game Over, Settings, About
         │       └── data/
         │           └── GameRepository.kt    # Local Preferences (per-vehicle/mode scores, music mode, toggles)
-        └── test/java/com/happypuppy/rotorandtread/sim/
+        └── test/java/com/happypuppy/chopperandjeep/sim/
             ├── VehicleMechanicsTest.kt      # Heli Focus, Jeep Jump buffer/coyote/cut, 5-angle turret aiming
             ├── ShieldAndGooseTest.kt        # Orange Pod -> Shield collect vs 4-hit Shrapnel Nuke, Goose assembly
             ├── EnemyAndBossTest.kt          # Clamshell AA armor window, rolling mines, all 4 bosses, Loop 2+
@@ -357,7 +357,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ## 7. Phased Implementation & Verification Plan
 
 ### Phase 1: Repository Scaffold, Pure-Kotlin Simulation & JVM Tests
-1. Create `/Users/guy/dev/android/games/rotor-and-tread/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
+1. Create `/Users/guy/dev/android/games/chopper-and-jeep/` with Gradle `9.9.2` / AGP `9.5.2` / libGDX `1.14.2` config (`targetSdk = 36`, `copyAndroidNatives`, `useLegacyPackaging = false`, `proguard-rules.pro`, `gradle-daemon-jvm.properties` JDK 21), `AGENTS.md`, `CLAUDE.md -> AGENTS.md`, MIT `LICENSE`, and sync shared skills.
 2. Implement all `sim/` modules (`CombatModels.kt`, `StageCatalog.kt`, `VehicleController.kt`, `EnemyAndBossAi.kt`, `WingmanAi.kt`, `CombatSimulation.kt`, `CombatEngine.kt`, `CombatSaveCodec.kt`) with zero Android/libGDX imports.
 3. Write `>= 30` deterministic JVM unit tests verifying Helicopter Focus fire, Jeep variable jump + 5-angle turret aiming, Orange Trigger Pod -> Shield Orb touch vs 4-hit Shrapnel Smart-Bomb, Clamshell AA invulnerability window, Goose 3-segment assembly & Weapon Core drops, Gold Squadron bonus, AI Wingman non-life-loss repair behavior, 4-boss progression + Loop 2+, extra lives, and WCAG contrast ratios.
 
@@ -370,7 +370,7 @@ Follow `/Users/guy/dev/android/games/common_ui/STANDARDS.md`:
 ### Phase 3: Rendering, Multi-Touch Controls, Audio & Option A UI
 1. Implement `CombatSprites.kt`, `ParallaxRenderer.kt` (cover-aspect scaling + scrolling roadbeds), and `CombatRenderer.kt` (strict painter's order, pooled particles/projectiles, `GL_BLEND` hygiene, zero per-frame allocations).
 2. Implement `CombatInputController.kt` (pointer-isolated virtual analog stick + `FIRE` + `JUMP`/`FOCUS` + hardware keyboard) and `CombatAudioController.kt` (cooldown-throttled SFX, `rotor_loop` lifecycle, `Full Arcade` / `Amiga Classic` / `Off` music modes, haptics, `reducedMotion` screen shake).
-3. Implement `GameUiPrimitives.kt`, `StartupSplashController.kt`, `CombatHudAndModals.kt`, `GameRepository.kt`, `RotorAndTreadGdxGame.kt`, and `AndroidLauncher.kt`.
+3. Implement `GameUiPrimitives.kt`, `StartupSplashController.kt`, `CombatHudAndModals.kt`, `GameRepository.kt`, `ChopperAndJeepGdxGame.kt`, and `AndroidLauncher.kt`.
 
 ### Phase 4: Full Verification Gate, `Pixel_10` Smoke Test & Local Commit
 1. Run full Gradle verification:

@@ -1,8 +1,8 @@
-# Rotor & Tread
+# Chopper & Jeep
 
 A 16-bit libGDX (Kotlin) horizontal arcade shoot-'em-up for Android, built as an original spiritual successor to Tecmo's 1988 coin-op and The Sales Curve's 1989 Amiga conversion of *Silkworm*.
 
-- **Package ID:** `com.happypuppy.rotorandtread`
+- **Package ID:** `com.happypuppy.chopperandjeep`
 - **Engine:** libGDX `1.14.2` (Kotlin, JVM `17`), AGP `9.5.2`, Gradle `9.9.2`
 - **Android Compliance:** `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`, 16 KB ELF page alignment, R8 minified release, zero `INTERNET` permission (100% offline-first, no ads, no analytics)
 
@@ -44,7 +44,7 @@ Toggle cooperative play from the Title card to deploy an AI partner driving the 
 
 ## Architecture
 
-- `app/src/main/java/com/happypuppy/rotorandtread/sim/`: 100% pure-Kotlin 60 Hz deterministic simulation (`CombatModels.kt`, `StageCatalog.kt`, `VehicleController.kt`, `EnemyAndBossAi.kt`, `WingmanAi.kt`, `CombatSimulation.kt`, `CombatEngine.kt`, `CombatSaveCodec.kt`) with zero `android.*` or `com.badlogic.gdx.*` imports.
+- `app/src/main/java/com/happypuppy/chopperandjeep/sim/`: 100% pure-Kotlin 60 Hz deterministic simulation (`CombatModels.kt`, `StageCatalog.kt`, `VehicleController.kt`, `EnemyAndBossAi.kt`, `WingmanAi.kt`, `CombatSimulation.kt`, `CombatEngine.kt`, `CombatSaveCodec.kt`) with zero `android.*` or `com.badlogic.gdx.*` imports.
 - `render/`, `input/`, `audio/`, `ui/`, `data/`: Allocation-free painter's-order rendering with cover-aspect parallax backdrops, pointer-isolated multi-touch controls, cooldown-throttled 16-bit PCM `.wav` audio, HappyPuppyApps Option A dark-first HUD/modals, and local Preferences persistence.
 
 ---

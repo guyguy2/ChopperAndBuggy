@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-16-bit Sprite & Backdrop Processor for Rotor & Tread.
+16-bit Sprite & Backdrop Processor for Chopper & Jeep.
 - Backdrops (bg_*): resized to 1024x576, 0.74x brightness attenuation + vignette.
 - Roadbeds (road_*): cropped horizontally to 512x96 + seamless wrap cross-fade.
 - Sprites: corner BFS #FF00FF flood-fill alpha-cut, interior magenta cutout,

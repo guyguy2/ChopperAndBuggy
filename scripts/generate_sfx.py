@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Rotor & Tread.
+Deterministic 22050 Hz 16-bit mono PCM WAV synthesizer for Chopper & Jeep.
 Synthesizes:
 - 22 SFX in app/src/main/assets/sfx/ peak-normalized to -0.7 dB.
 - 4 BGM / stinger tracks in app/src/main/assets/music/ peak-normalized to -6.0 dB.
