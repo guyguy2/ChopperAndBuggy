@@ -1,0 +1,5 @@
+Initial 1.0.0 release of Chopper & Buggy:
+- Pilot the Wasp-9 Helicopter or Duster-4 Buggy across 8 arcade stages and 4 biomes
+- Toggle Solo Classic or + AI Wingman co-op mode
+- Battle Clamshell AA, The Goose mini-boss, and 4 multi-part stage bosses
+- Choose Full Arcade or Amiga Classic audio modes with custom touch and keyboard controls

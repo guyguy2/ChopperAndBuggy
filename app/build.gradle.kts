@@ -1,7 +1,9 @@
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus
 import java.util.Properties
 
 plugins {
     id("com.android.application")
+    id("com.github.triplet.play")
 }
 
 val gdxVersion = "1.14.2"
@@ -42,8 +44,8 @@ android {
             create("release") {
                 storeFile = file(releaseKeystorePath)
                 storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "storePassword")
-                keyAlias = signingValue("ANDROID_KEYSTORE_ALIAS", "keyAlias")
-                keyPassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "keyPassword")
+                keyAlias = signingValue("ANDROID_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("ANDROID_KEY_PASSWORD", "keyPassword")
             }
         }
     }
@@ -113,6 +115,13 @@ androidComponents {
             "targetSdk $target < $minPlayTargetSdk required by Google Play"
         }
     }
+}
+
+play {
+    useApplicationDefaultCredentials.set(true)
+    track.set("internal")
+    releaseStatus.set(ReleaseStatus.COMPLETED)
+    defaultToAppBundles.set(true)
 }
 
 dependencies {

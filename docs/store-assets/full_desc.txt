@@ -1,0 +1,22 @@
+Chopper & Buggy is a 16-bit horizontal arcade shoot-'em-up built for fast, responsive mobile combat. Pilot either an agile attack helicopter or a jumping armored buggy across eight escalating stages, solo or alongside an AI wingman.
+
+ASYMMETRICAL DUAL VEHICLES
+- Wasp-9 Helicopter: Free 8-way aerial flight with simultaneous forward autocannon and angled downward ground cannon. Hold FOCUS to lock barrels into a concentrated forward stream.
+- Duster-4 Buggy: Drive the highway roadbed with variable-height JUMP controls to vault mines and low shells while firing a 0-degree hood cannon and a 45-degree upward roof turret together.
+- Optional AI Wingman: Switch between SOLO CLASSIC and + AI WINGMAN on the title screen to deploy an automated partner driving the complementary vehicle.
+
+RISK-AND-REWARD ARCADE COMBAT
+- Orange Trigger Pods: Crack ground pods to launch a floating Energy Shield Orb. Touch it for an 8-second invulnerability shield, or shoot it four times to detonate a 24-bolt Shrapnel Smart-Bomb.
+- Clamshell AA & Squads: Time your shots against armored Clamshell turrets and wipe out gold scout formations for score bonuses.
+- The Goose Mini-Boss: Confront the modular 3-segment aerial mini-boss every 30 enemy kills to earn Weapon Core upgrades (LVL 1 to LVL 3) and Overdrive bonuses.
+- 4 Biomes & 8 Stages: Battle through Sunset Desert Highway, Midnight Ruined City, Alpine Snow Pass, and Oceanside Fortress to face Goliath Gunship, Iron Crawler Train, Valkyrie Carrier, and MH-C2 Citadel, then push into Veteran Loop 2+.
+
+BUILT FOR ANDROID
+- Responsive Controls: Pointer-isolated virtual stick, FOCUS/JUMP, FIRE/AUTO-FIRE toggle, and full hardware keyboard support.
+- Custom Audio & Comfort: Choose Full Arcade music, Amiga Classic synth-rock title + pure SFX mode, or Off, plus independent Sound Effects, Haptic Feedback, and Reduced Motion toggles.
+- Local High Scores: Separate best-score tracking by vehicle and play mode.
+
+100% OFFLINE & AD-FREE
+Zero ads, zero accounts, zero tracking, and zero internet permission required. Your high scores and settings stay privately on your device.
+
+Source code & feedback: https://github.com/guyguy2/ChopperAndBuggy
