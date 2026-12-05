@@ -1,6 +1,9 @@
 package com.happypuppy.chopperandbuggy
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -33,6 +36,7 @@ class AndroidLauncher : AndroidApplication() {
         initialize(
             ChopperAndBuggyGdxGame(
                 buildInfo = readBuildInfo(),
+                onRateApp = { openPlayStore() },
                 onFirstFrameRendered = { firstFrameRendered = true },
             ),
             config,
@@ -68,6 +72,32 @@ class AndroidLauncher : AndroidApplication() {
                     View.SYSTEM_UI_FLAG_FULLSCREEN or
                     View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 )
+        }
+    }
+
+    private fun openPlayStore() {
+        runOnUiThread {
+            val marketIntent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("market://details?id=$packageName"),
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            try {
+                startActivity(marketIntent)
+            } catch (_: ActivityNotFoundException) {
+                val webIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName"),
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                try {
+                    startActivity(webIntent)
+                } catch (_: ActivityNotFoundException) {
+                    // No Play Store or browser installed; ignore safely.
+                }
+            }
         }
     }
 

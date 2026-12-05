@@ -65,6 +65,7 @@ class CombatHudAndModals(
     private val reducedMotionRowRect = HitRect()
     private val resetScoresBtnRect = HitRect()
     private val aboutBtnRect = HitRect()
+    private val aboutRateBtnRect = HitRect()
     private val closeSubModalBtnRect = HitRect()
 
     // Confirm Reset buttons (Cancel safe default on right/primary)
@@ -556,11 +557,13 @@ class CombatHudAndModals(
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect)
 
         val top = cardRect.y + cardRect.h
-        closeSubModalBtnRect.set(centerX - 120f, cardRect.y + 24f, 240f, 48f)
+        aboutRateBtnRect.set(cardRect.x + 24f, cardRect.y + 24f, 213f, 48f)
+        closeSubModalBtnRect.set(cardRect.x + 24f + 213f + 16f, cardRect.y + 24f, 213f, 48f)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         GameUiPrimitives.drawRoundedRectFilled(shapes, centerX - 180f, top - 270f, 360f, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
+        GameUiPrimitives.drawButtonFilled(shapes, aboutRateBtnRect, GameUiPalette.SURFACE_ELEVATED, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, closeSubModalBtnRect, GameUiPalette.ACCENT_PRIMARY, 12f)
         shapes.end()
 
@@ -573,7 +576,8 @@ class CombatHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  |  HappyPuppyApps", centerX, top - 208f, 0.44f, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", centerX, top - 253f, 0.42f, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Air-Ground Arcade Action  |  MIT License", centerX, top - 304f, 0.40f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "BACK", centerX, closeSubModalBtnRect.y + 24f, 0.50f, GameUiPalette.BG_CANVAS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", aboutRateBtnRect.x + aboutRateBtnRect.w * 0.5f, aboutRateBtnRect.y + 24f, 0.44f, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "BACK", closeSubModalBtnRect.x + closeSubModalBtnRect.w * 0.5f, closeSubModalBtnRect.y + 24f, 0.50f, GameUiPalette.BG_CANVAS)
         font.data.setScale(1f)
         batch.end()
     }
@@ -596,12 +600,23 @@ class CombatHudAndModals(
         onToggleReducedMotion: () -> Unit,
         onResetScores: () -> Unit,
         onSelectVehicle: (VehicleType) -> Unit,
+        onRateApp: () -> Unit = {},
     ) {
         when (subModal) {
-            SubModal.HOW_TO_PLAY, SubModal.ABOUT -> {
+            SubModal.HOW_TO_PLAY -> {
                 if (closeSubModalBtnRect.contains(wx, wy)) {
                     onClickSfx()
-                    subModal = if (subModal == SubModal.ABOUT) SubModal.SETTINGS else SubModal.NONE
+                    subModal = SubModal.NONE
+                }
+                return
+            }
+            SubModal.ABOUT -> {
+                if (aboutRateBtnRect.contains(wx, wy)) {
+                    onClickSfx()
+                    onRateApp()
+                } else if (closeSubModalBtnRect.contains(wx, wy)) {
+                    onClickSfx()
+                    subModal = SubModal.SETTINGS
                 }
                 return
             }

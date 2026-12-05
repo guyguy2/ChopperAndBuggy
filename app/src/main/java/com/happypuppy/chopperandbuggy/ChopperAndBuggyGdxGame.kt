@@ -34,6 +34,7 @@ import kotlin.math.sin
  */
 class ChopperAndBuggyGdxGame(
     private val buildInfo: AppBuildInfo,
+    private val onRateApp: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
 ) : ApplicationAdapter() {
     private lateinit var viewport: ExtendViewport
@@ -180,6 +181,7 @@ class ChopperAndBuggyGdxGame(
                     onSelectVehicle = { vehicle ->
                         repository.setLastVehicle(vehicle)
                     },
+                    onRateApp = onRateApp,
                 )
             }
         }
