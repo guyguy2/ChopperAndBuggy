@@ -24,3 +24,8 @@ Repo-specific contract for **Chopper & Buggy** (`com.happypuppy.chopperandbuggy`
 - Target `Pixel_10` explicitly on port `5564` (`-s emulator-5564`), never bare `adb`, never physical phones.
 - Verify 16 KB ELF alignment (`align 2**14` or `2**16`) on `lib/arm64-v8a/*.so` and `x86_64` inside release APK/AABs.
 - Never use emojis or em dashes (U+2014) in code, comments, commit messages, or docs. Never push to remote or publish to Play without explicit approval.
+
+## Agent Execution
+
+- Use subagents (`invoke_subagent`, `run_workflow`, `/swarm`) and/or Rex panes running separate `agy` instances (`rex split` / `rex window new ... -- agy -i "..."` or `agy -p "..."`) as needed when parallelism, context isolation, or a live monitorable session makes sense. Skip delegation for trivial edits; isolate concurrent writers via `workspace: "share"` or `git worktree add`, and follow `/Users/guy/dev/android/AGENTS.md` (Section 4) and `android-orchestration`.
+- Prompt the user **one decision or action at a time** (multiple choice via `ask_question` when available, with `(Recommended)` first and a brief reason; see `/Users/guy/dev/android/AGENTS.md` Section 5).
