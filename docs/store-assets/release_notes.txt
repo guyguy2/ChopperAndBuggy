@@ -1,4 +1,4 @@
-Chopper & Buggy 1.1.0:
-- Redesigned adaptive launcher, themed monochrome, splash, and Play Store icon featuring the Wasp-9 Helicopter and Duster-4 Buggy
-- Replaced button text across the HUD, on-screen touch controls, and menus with crisp, high-contrast vector icons
-- Added visual toggle switches, pressed button feedback, and instant Restart in the Pause menu
+Chopper & Buggy 1.1.1:
+- Turned Helicopter Focus into a tap-to-toggle control with full LVL 1-3 barrel convergence and scaling
+- Added Focus active glow ring and forward sightline feedback while locked forward
+- Cleaned up Buggy visuals by removing the cyan aiming reticle dots
