@@ -1,7 +1,9 @@
 Chopper & Buggy is a 16-bit horizontal arcade shoot-'em-up built for fast, responsive mobile combat. Pilot either an agile attack helicopter or a jumping armored buggy across eight escalating stages, solo or alongside an AI wingman.
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 ASYMMETRICAL DUAL VEHICLES
-- Wasp-9 Helicopter: Free 8-way aerial flight with simultaneous forward autocannon and angled downward ground cannon. Hold FOCUS to lock barrels into a concentrated forward stream.
+- Wasp-9 Helicopter: Free 8-way aerial flight with simultaneous forward autocannon and angled downward ground cannon. Toggle FOCUS to lock barrels into a concentrated forward stream.
 - Duster-4 Buggy: Drive the highway roadbed with variable-height JUMP controls to vault mines and low shells while firing a 0-degree hood cannon and a 45-degree upward roof turret together.
 - Optional AI Wingman: Switch between SOLO CLASSIC and + AI WINGMAN on the title screen to deploy an automated partner driving the complementary vehicle.
 
