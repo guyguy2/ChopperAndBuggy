@@ -1,5 +1,4 @@
-Initial 1.0.0 release of Chopper & Buggy:
-- Pilot the Wasp-9 Helicopter or Duster-4 Buggy across 8 arcade stages and 4 biomes
-- Toggle Solo Classic or + AI Wingman co-op mode
-- Battle Clamshell AA, The Goose mini-boss, and 4 multi-part stage bosses
-- Choose Full Arcade or Amiga Classic audio modes with custom touch and keyboard controls
+Chopper & Buggy 1.1.0:
+- Redesigned adaptive launcher, themed monochrome, splash, and Play Store icon featuring the Wasp-9 Helicopter and Duster-4 Buggy
+- Replaced button text across the HUD, on-screen touch controls, and menus with crisp, high-contrast vector icons
+- Added visual toggle switches, pressed button feedback, and instant Restart in the Pause menu
