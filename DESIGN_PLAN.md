@@ -96,7 +96,7 @@ All simulation rules, vehicle physics, enemy/boss state machines, AI wingman log
 
 #### Armored Buggy Mechanics (`VehicleController.kt`)
 - **Jump Physics:** `JUMP_IMPULSE = 430 u/s`, `GRAVITY = 1150 u/s^2`. Releasing `JUMP` while ascending multiplies upward `vy` by `0.55f` for crisp short-hop vs full-arc control. Includes `80 ms` jump input buffer and `60 ms` coyote grace if leaving a ramp/bump.
-- **Dual Weapon Mount:** Fires both a straight-forward (`0 deg`) hood cannon and a `45 deg` upward-angled roof turret simultaneously (`isAngledShot = false` on forward shots, `isAngledShot = true` on `45 deg` turret shots). Visual aiming reticle pips ahead of both muzzles show the dual firing lines clearly.
+- **Dual Weapon Mount:** Fires both a straight-forward (`0 deg`) hood cannon and a `45 deg` upward-angled roof turret simultaneously (`isAngledShot = false` on forward shots, `isAngledShot = true` on `45 deg` turret shots).
 
 ### 3.3 Optional Twin Mode (`+ AI Wingman`)
 - Toggled on the Title / Mission Launch card (`SOLO CLASSIC` vs `+ AI WINGMAN`).
