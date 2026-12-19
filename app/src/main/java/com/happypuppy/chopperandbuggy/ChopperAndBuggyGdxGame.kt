@@ -273,6 +273,7 @@ class ChopperAndBuggyGdxGame(
                 phase = engine.sim.phase,
                 vehicle = engine.sim.player.vehicle,
                 autoFire = settings.autoFire,
+                focusActive = engine.sim.player.focusing,
             )
         }
 

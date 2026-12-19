@@ -35,7 +35,10 @@ object VehicleController {
         events: MutableList<CombatEvent>,
     ) {
         player.grounded = false
-        player.focusing = input.secondaryHeld
+        if (input.secondaryJustPressed) {
+            player.focusing = !player.focusing
+            events.add(CombatEvent.PlaySfx(SoundCue.UI_CLICK))
+        }
         val focusMult = if (player.focusing) CombatConstants.HELI_FOCUS_SPEED_MULT else 1f
         val mx = input.moveX.coerceIn(-1f, 1f)
         val my = input.moveY.coerceIn(-1f, 1f)
@@ -152,46 +155,156 @@ object VehicleController {
 
         if (player.focusing) {
             // Focus concentrates all barrels straight forward in a tight high-DPS stream
-            projectiles.add(
-                ProjectileEntity(
-                    fromPlayer = true,
-                    isWingman = isWingman,
-                    x = noseX,
-                    y = noseY + 4f,
-                    vx = 720f * spd,
-                    vy = 0f,
-                    damage = dmg,
-                    bossBonusMult = pierce,
-                    radius = 5f,
-                ),
-            )
-            projectiles.add(
-                ProjectileEntity(
-                    fromPlayer = true,
-                    isWingman = isWingman,
-                    x = noseX,
-                    y = noseY - 4f,
-                    vx = 720f * spd,
-                    vy = 0f,
-                    damage = dmg,
-                    bossBonusMult = pierce,
-                    radius = 5f,
-                ),
-            )
-            if (lvl >= 3) {
-                projectiles.add(
-                    ProjectileEntity(
-                        fromPlayer = true,
-                        isWingman = isWingman,
-                        x = noseX + 4f,
-                        y = noseY,
-                        vx = 735f * spd,
-                        vy = 22f,
-                        damage = dmg,
-                        bossBonusMult = pierce,
-                        radius = 5f,
-                    ),
-                )
+            when (lvl) {
+                1 -> {
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX,
+                            y = noseY + 4f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX,
+                            y = noseY - 4f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                }
+                2 -> {
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX + 2f,
+                            y = noseY + 3.5f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX + 2f,
+                            y = noseY - 3.5f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX - 4f,
+                            y = noseY + 10.5f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX - 4f,
+                            y = noseY - 10.5f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                }
+                else -> {
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX + 4f,
+                            y = noseY,
+                            vx = 735f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX,
+                            y = noseY + 5.5f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX,
+                            y = noseY - 5.5f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX - 4f,
+                            y = noseY + 11f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                    projectiles.add(
+                        ProjectileEntity(
+                            fromPlayer = true,
+                            isWingman = isWingman,
+                            x = noseX - 4f,
+                            y = noseY - 11f,
+                            vx = 720f * spd,
+                            vy = 0f,
+                            damage = dmg,
+                            bossBonusMult = pierce,
+                            radius = 5f,
+                        ),
+                    )
+                }
             }
         } else {
             // Forward horizontal stream

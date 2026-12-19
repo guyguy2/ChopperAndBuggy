@@ -27,7 +27,7 @@ class VehicleMechanicsTest {
     }
 
     @Test
-    fun helicopterNormalFireShootsForwardAndDownwardWhileFocusConcentratesForward() {
+    fun helicopterNormalFireShootsForwardAndDownwardWhileFocusTogglesAndConcentratesForward() {
         val sim = CombatSimulation(102L)
         sim.startMission(VehicleType.HELICOPTER, PlayMode.SOLO)
 
@@ -35,13 +35,77 @@ class VehicleMechanicsTest {
         assertTrue("Normal fire emits forward projectile", sim.projectiles.any { it.fromPlayer && it.vy == 0f && it.vx > 0f })
         assertTrue("Normal fire emits downward ground cannon", sim.projectiles.any { it.fromPlayer && it.vy < -200f && it.vx > 0f })
 
+        // Tap toggles Focus ON and emits UI_CLICK
         sim.projectiles.clear()
         sim.player.fireCooldown = 0f
-        sim.stepFixed(InputFrame(moveX = 1f, fireHeld = true, secondaryHeld = true), CombatConstants.FIXED_STEP)
-        assertTrue(sim.player.focusing)
+        sim.events.clear()
+        sim.stepFixed(
+            InputFrame(moveX = 1f, fireHeld = true, secondaryHeld = true, secondaryJustPressed = true),
+            CombatConstants.FIXED_STEP,
+        )
+        assertTrue("Tap toggles Focus ON", sim.player.focusing)
+        assertTrue("Toggle emits UI click SFX", sim.events.any { it == CombatEvent.PlaySfx(SoundCue.UI_CLICK) })
         assertEquals(CombatConstants.HELI_SPEED_X * CombatConstants.HELI_FOCUS_SPEED_MULT, sim.player.vx, 0.1f)
-        assertTrue("Focus mode keeps all barrels forward", sim.projectiles.all { it.vy >= 0f })
+        assertTrue("Focus mode keeps all barrels forward", sim.projectiles.all { it.vy == 0f && it.vx > 0f })
         assertTrue("Focus mode increases forward projectile speed", sim.projectiles.any { it.vx >= 715f })
+
+        // Releasing the button keeps Focus ON
+        sim.projectiles.clear()
+        sim.player.fireCooldown = 0f
+        sim.stepFixed(InputFrame(moveX = 1f, fireHeld = true, secondaryHeld = false), CombatConstants.FIXED_STEP)
+        assertTrue("Focus stays active after button release", sim.player.focusing)
+        assertEquals(CombatConstants.HELI_SPEED_X * CombatConstants.HELI_FOCUS_SPEED_MULT, sim.player.vx, 0.1f)
+        assertTrue("Focus continues firing straight forward", sim.projectiles.all { it.vy == 0f && it.vx > 0f })
+
+        // Second tap toggles Focus OFF and emits UI_CLICK
+        sim.projectiles.clear()
+        sim.player.fireCooldown = 0f
+        sim.events.clear()
+        sim.stepFixed(
+            InputFrame(moveX = 1f, fireHeld = true, secondaryHeld = true, secondaryJustPressed = true),
+            CombatConstants.FIXED_STEP,
+        )
+        assertFalse("Second tap toggles Focus OFF", sim.player.focusing)
+        assertTrue("Toggle off emits UI click SFX", sim.events.any { it == CombatEvent.PlaySfx(SoundCue.UI_CLICK) })
+        assertEquals(CombatConstants.HELI_SPEED_X, sim.player.vx, 0.1f)
+        assertTrue("Normal downward cannon resumes after toggling off", sim.projectiles.any { it.vy < -200f })
+    }
+
+    @Test
+    fun helicopterFocusRedirectsAllBarrelsForwardAcrossAllWeaponLevels() {
+        val sim = CombatSimulation(107L)
+        sim.startMission(VehicleType.HELICOPTER, PlayMode.SOLO)
+
+        // Toggle Focus ON
+        sim.stepFixed(InputFrame(secondaryJustPressed = true), CombatConstants.FIXED_STEP)
+        assertTrue(sim.player.focusing)
+
+        // LVL 1: 2 tight forward bolts (mirrors normal 1 fwd + 1 down)
+        sim.projectiles.clear()
+        sim.player.fireCooldown = 0f
+        sim.player.weaponLevel = 1
+        sim.stepFixed(InputFrame(fireHeld = true), CombatConstants.FIXED_STEP)
+        val lvl1Shots = sim.projectiles.filter { it.fromPlayer }
+        assertEquals("LVL 1 Focus fires 2 bolts", 2, lvl1Shots.size)
+        assertTrue(lvl1Shots.all { it.vy == 0f && !it.isAngledShot && it.vx >= 715f })
+
+        // LVL 2: 4 tight forward bolts (mirrors normal 2 fwd + 2 down)
+        sim.projectiles.clear()
+        sim.player.fireCooldown = 0f
+        sim.player.weaponLevel = 2
+        sim.stepFixed(InputFrame(fireHeld = true), CombatConstants.FIXED_STEP)
+        val lvl2Shots = sim.projectiles.filter { it.fromPlayer }
+        assertEquals("LVL 2 Focus fires 4 bolts", 4, lvl2Shots.size)
+        assertTrue(lvl2Shots.all { it.vy == 0f && !it.isAngledShot && it.vx >= 715f })
+
+        // LVL 3: 5 tight forward bolts (mirrors normal 3 fwd + 2 down)
+        sim.projectiles.clear()
+        sim.player.fireCooldown = 0f
+        sim.player.weaponLevel = 3
+        sim.stepFixed(InputFrame(fireHeld = true), CombatConstants.FIXED_STEP)
+        val lvl3Shots = sim.projectiles.filter { it.fromPlayer }
+        assertEquals("LVL 3 Focus fires 5 bolts", 5, lvl3Shots.size)
+        assertTrue(lvl3Shots.all { it.vy == 0f && !it.isAngledShot && it.vx >= 715f })
     }
 
     @Test

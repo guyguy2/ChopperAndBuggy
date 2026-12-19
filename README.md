@@ -27,7 +27,7 @@ A 16-bit libGDX (Kotlin) horizontal arcade shoot-'em-up for Android, built as an
 ## Gameplay & Mechanics
 
 ### Asymmetrical Dual Vehicles
-- **Wasp-9 Gunship (Helicopter):** Free 8-way aerial flight with simultaneous forward autocannon and `-40 deg` downward ground cannon. Hold **`FOCUS`** to lock all barrels into a concentrated high-DPS forward stream.
+- **Wasp-9 Gunship (Helicopter):** Free 8-way aerial flight with simultaneous forward autocannon and `-40 deg` downward ground cannon. Toggle **`FOCUS`** to lock all barrels into a concentrated high-DPS forward stream.
 - **Duster-4 ATV (Armored Buggy):** Drives along the highway roadbed with variable-height **`JUMP`** (`80 ms` input buffer, `60 ms` coyote grace, early-release hop cut) to vault mines, digger trucks, and low shells, firing a straight-forward (`0 deg`) hood cannon and a `45 deg` upward-facing roof turret simultaneously.
 
 ### Optional AI Wingman (`SOLO CLASSIC` vs `+ AI WINGMAN`)

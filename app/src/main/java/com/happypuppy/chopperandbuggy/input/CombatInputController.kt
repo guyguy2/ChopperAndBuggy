@@ -282,6 +282,7 @@ class CombatInputController(
         phase: GamePhase,
         vehicle: VehicleType,
         autoFire: Boolean,
+        focusActive: Boolean = false,
     ) {
         if (phase != GamePhase.PLAYING) return
 
@@ -306,11 +307,22 @@ class CombatInputController(
         shapes.color = scratchColor
         shapes.circle(knobX, knobY, 24f, 20)
 
-        // Secondary Contextual Button (JUMP for Buggy, FOCUS for Helicopter)
+        // Secondary Contextual Button (JUMP for Buggy, FOCUS toggle for Helicopter)
         val secAccent = if (vehicle == VehicleType.BUGGY) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_PRIMARY
         val secPressed = secondaryTouchHeld || keySecondary
+        val secActive = vehicle == VehicleType.HELICOPTER && focusActive
+        if (secActive) {
+            scratchColor.set(secAccent.r, secAccent.g, secAccent.b, 0.42f)
+            shapes.color = scratchColor
+            shapes.circle(secCenterX, secCenterY, secRadius + 5.5f, 26)
+        }
         // Outer accent rim ring
-        scratchColor.set(secAccent.r, secAccent.g, secAccent.b, if (secPressed) 0.95f else 0.68f)
+        scratchColor.set(
+            secAccent.r,
+            secAccent.g,
+            secAccent.b,
+            if (secPressed || secActive) 0.98f else 0.68f,
+        )
         shapes.color = scratchColor
         shapes.circle(secCenterX, secCenterY, secRadius + if (secPressed) 3.0f else 1.5f, 26)
         // Dark translucent disc backing for high-contrast vector icon readability
@@ -318,11 +330,24 @@ class CombatInputController(
         shapes.color = scratchColor
         shapes.circle(secCenterX, secCenterY, secRadius - 1.5f, 24)
         // Accent tint fill
-        scratchColor.set(secAccent.r, secAccent.g, secAccent.b, if (secPressed) 0.48f else 0.20f)
+        scratchColor.set(
+            secAccent.r,
+            secAccent.g,
+            secAccent.b,
+            when {
+                secPressed -> 0.48f
+                secActive -> 0.36f
+                else -> 0.20f
+            },
+        )
         shapes.color = scratchColor
         shapes.circle(secCenterX, secCenterY, secRadius - 1.5f, 24)
 
-        val secIconScale = if (secPressed) 1.08f else 1.0f
+        val secIconScale = when {
+            secPressed -> 1.08f
+            secActive -> 1.04f
+            else -> 1.0f
+        }
         scratchIconAccent.set(secAccent.r, secAccent.g, secAccent.b, 0.95f)
         if (vehicle == VehicleType.BUGGY) {
             UiIcons.drawJumpActionIcon(shapes, secCenterX, secCenterY, GameUiPalette.TEXT_PRIMARY, scratchIconAccent, secIconScale)

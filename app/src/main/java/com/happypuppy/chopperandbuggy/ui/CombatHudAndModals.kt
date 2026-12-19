@@ -396,7 +396,7 @@ class CombatHudAndModals(
         GameUiPrimitives.drawCenteredText(batch, font, layout, "TACTICAL BRIEFING", centerX, top - 36f, 0.68f, GameUiPalette.ACCENT_PRIMARY)
 
         val lx = cardRect.x + 28f
-        GameUiPrimitives.drawLeftText(batch, font, layout, "WASP-9 HELI: 8-way flight + downward cannon. Hold FOCUS for tight forward stream.", lx, top - 92f, 0.39f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "WASP-9 HELI: 8-way flight + down cannon. Toggle FOCUS for tight stream.", lx, top - 92f, 0.39f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, layout, "DUSTER-4 BUGGY: Variable JUMP over mines. Fires straight forward + 45-deg roof turret.", lx, top - 134f, 0.39f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, layout, "ORANGE PODS -> SHIELD ORB: Touch orb for 8s Shield, OR shoot 4x for 2x Shrapnel Nuke!", lx, top - 178f, 0.39f, GameUiPalette.ACCENT_WARN)
         GameUiPrimitives.drawLeftText(batch, font, layout, "CLAMSHELL AA: Deflects shots when closed. Wait for open cupola.", lx, top - 222f, 0.39f, GameUiPalette.TEXT_SECONDARY)

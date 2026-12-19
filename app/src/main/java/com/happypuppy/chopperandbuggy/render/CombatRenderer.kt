@@ -331,14 +331,25 @@ class CombatRenderer(
         worldH: Float,
         reducedMotion: Boolean,
     ) {
-        // 1. Buggy dual aiming reticle pips (straight forward 0 deg + 45 deg upward roof turret)
-        if (sim.player.vehicle == VehicleType.BUGGY) {
-            shapes.color = GameUiPalette.ACCENT_PRIMARY
-            shapes.circle(sim.player.x + 44f, sim.player.y + 25f, 3.5f, 10)
-            val rad = (sim.player.turretAngleDeg * Math.PI / 180.0).toFloat()
-            val rx = sim.player.x - 2f + cos(rad) * 42f
-            val ry = sim.player.y + 38f + sin(rad) * 42f
-            shapes.circle(rx, ry, 3.5f, 10)
+        // 1. Helicopter Focus sightline overlay
+        if (sim.player.vehicle == VehicleType.HELICOPTER && sim.player.focusing) {
+            val nx = sim.player.x + 36f
+            val ny = sim.player.y + 2f
+            val pulse = if (reducedMotion) 0.72f else (0.62f + 0.18f * sin(sim.player.animClock * 10f))
+            scratchColor.set(GameUiPalette.ACCENT_PRIMARY.r, GameUiPalette.ACCENT_PRIMARY.g, GameUiPalette.ACCENT_PRIMARY.b, pulse * 0.65f)
+            shapes.color = scratchColor
+            shapes.rect(nx + 4f, ny - 1f, 68f, 2f)
+            scratchColor.set(GameUiPalette.ACCENT_PRIMARY.r, GameUiPalette.ACCENT_PRIMARY.g, GameUiPalette.ACCENT_PRIMARY.b, pulse)
+            shapes.color = scratchColor
+            // Converging nose lock bracket pips + forward reticle dot
+            shapes.circle(nx + 4f, ny + 7f, 2.4f, 8)
+            shapes.circle(nx + 4f, ny - 7f, 2.4f, 8)
+            shapes.rect(nx + 66f, ny + 5f, 8f, 1.8f)
+            shapes.rect(nx + 66f, ny - 6.8f, 8f, 1.8f)
+            shapes.rect(nx + 72.2f, ny - 6.8f, 1.8f, 13.6f)
+            scratchColor.set(GameUiPalette.TEXT_PRIMARY.r, GameUiPalette.TEXT_PRIMARY.g, GameUiPalette.TEXT_PRIMARY.b, pulse)
+            shapes.color = scratchColor
+            shapes.circle(nx + 72f, ny, 2.8f, 10)
         }
 
         // 2. Floating Shield Orb 4 shatter-pip indicators
