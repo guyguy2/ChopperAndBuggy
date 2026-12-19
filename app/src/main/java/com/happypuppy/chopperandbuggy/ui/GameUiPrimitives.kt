@@ -18,6 +18,7 @@ object GameUiPalette {
     val SURFACE_HUD: Color = Color(0.067f, 0.094f, 0.173f, 0.95f)
     val SURFACE_CARD: Color = Color.valueOf("11182C")
     val SURFACE_ELEVATED: Color = Color.valueOf("18223D")
+    val SURFACE_ELEVATED_PRESSED: Color = Color.valueOf("24345C")
     val BORDER_SUBTLE: Color = Color.valueOf("2B3A5C")
     val SCRIM_MODAL: Color = Color(0.027f, 0.043f, 0.086f, 0.72f)
 
@@ -25,9 +26,11 @@ object GameUiPalette {
     val TEXT_SECONDARY: Color = Color.valueOf("94A3B8")
 
     val ACCENT_PRIMARY: Color = Color.valueOf("22D3EE")
+    val ACCENT_PRIMARY_PRESSED: Color = Color.valueOf("67E8F9")
     val ACCENT_WARN: Color = Color.valueOf("F59E0B")
     val ACCENT_DANGER: Color = Color.valueOf("FB7185")
     val ACCENT_SUCCESS: Color = Color.valueOf("34D399")
+    val ACCENT_SUCCESS_PRESSED: Color = Color.valueOf("6EE7B7")
 }
 
 data class HitRect(
@@ -103,6 +106,26 @@ object GameUiPrimitives {
         radius: Float = 12f,
     ) {
         drawRoundedRectFilled(shapes, rect.x, rect.y, rect.w, rect.h, radius, bg)
+    }
+
+    fun drawButtonFramed(
+        shapes: ShapeRenderer,
+        rect: HitRect,
+        bg: Color,
+        borderColor: Color = GameUiPalette.BORDER_SUBTLE,
+        radius: Float = 12f,
+        pressed: Boolean = false,
+    ): Color {
+        val fill = when {
+            !pressed -> bg
+            bg === GameUiPalette.ACCENT_PRIMARY -> GameUiPalette.ACCENT_PRIMARY_PRESSED
+            bg === GameUiPalette.ACCENT_SUCCESS -> GameUiPalette.ACCENT_SUCCESS_PRESSED
+            else -> GameUiPalette.SURFACE_ELEVATED_PRESSED
+        }
+        val frame = if (pressed) GameUiPalette.TEXT_PRIMARY else borderColor
+        drawRoundedRectFilled(shapes, rect.x - 1.5f, rect.y - 1.5f, rect.w + 3f, rect.h + 3f, radius + 1.5f, frame)
+        drawRoundedRectFilled(shapes, rect.x, rect.y, rect.w, rect.h, radius, fill)
+        return fill
     }
 
     fun drawCenteredText(

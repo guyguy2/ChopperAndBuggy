@@ -85,6 +85,7 @@ class ChopperAndBuggyGdxGame(
                 hudModals.subModal == SubModal.NONE &&
                 engine.sim.phase == GamePhase.PLAYING
         }
+        inputController.isSplashActive = { splash.isActive }
 
         inputController.onPauseRequested = {
             if (!splash.isActive && hudModals.subModal == SubModal.NONE) {
@@ -269,8 +270,6 @@ class ChopperAndBuggyGdxGame(
         if (!splash.isActive && hudModals.subModal == SubModal.NONE) {
             inputController.renderControls(
                 shapes = shapes,
-                batch = batch,
-                font = sprites.uiFont,
                 phase = engine.sim.phase,
                 vehicle = engine.sim.player.vehicle,
                 autoFire = settings.autoFire,
@@ -289,6 +288,10 @@ class ChopperAndBuggyGdxGame(
             bottomY = bottomY,
             worldW = worldW,
             worldH = worldH,
+            pausePressed = inputController.pauseTouchHeld,
+            modalPressActive = inputController.modalPressActive,
+            modalPressX = inputController.modalPressX,
+            modalPressY = inputController.modalPressY,
         )
 
         if (!firstFrameSignaled) {

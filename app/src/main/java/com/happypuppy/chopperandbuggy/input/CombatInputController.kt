@@ -1,44 +1,55 @@
 package com.happypuppy.chopperandbuggy.input
 
-import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.g2d.BitmapFont
-import com.badlogic.gdx.graphics.g2d.GlyphLayout
-import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.happypuppy.chopperandbuggy.sim.GamePhase
 import com.happypuppy.chopperandbuggy.sim.InputFrame
+import com.happypuppy.chopperandbuggy.sim.UiControlSpecs
 import com.happypuppy.chopperandbuggy.sim.VehicleType
 import com.happypuppy.chopperandbuggy.ui.GameUiPalette
 import com.happypuppy.chopperandbuggy.ui.GameUiPrimitives
 import com.happypuppy.chopperandbuggy.ui.HitRect
+import com.happypuppy.chopperandbuggy.ui.UiIcons
 import kotlin.math.sqrt
 
 /**
- * Multi-touch pointer-isolated virtual analog stick + FIRE + contextual JUMP/FOCUS buttons,
- * plus hardware keyboard support and strict modal input consumption.
+ * Multi-touch pointer-isolated virtual analog stick + icon-based FIRE/AUTO and
+ * contextual JUMP/FOCUS action buttons, hardware keyboard support, and strict modal
+ * press/tap handling.
  */
 class CombatInputController(
     private val viewport: ExtendViewport,
 ) : InputAdapter() {
     private val scratchVec = Vector2()
-    private val scratchLayout = GlyphLayout()
     private val scratchColor = Color()
+    private val scratchIconAccent = Color()
 
     // Strict pointer isolation
     private var stickPointerId = -1
     private var firePointerId = -1
     private var secondaryPointerId = -1
+    private var pausePointerId = -1
+    private var modalPointerId = -1
 
     private var stickVecX = 0f
     private var stickVecY = 0f
     private var fireTouchHeld = false
     private var secondaryTouchHeld = false
     private var secondaryJustPressedQueued = false
+
+    // Press-state visual feedback for HUD pause and modal controls
+    var pauseTouchHeld: Boolean = false
+        private set
+    var modalPressActive: Boolean = false
+        private set
+    var modalPressX: Float = 0f
+        private set
+    var modalPressY: Float = 0f
+        private set
 
     // Keyboard state
     private var keyLeft = false
@@ -51,21 +62,22 @@ class CombatInputController(
     // Dynamic viewport-safe anchor geometry (updated each frame before input/render)
     private var stickCenterX = 122f
     private var stickCenterY = 122f
-    private val stickMaxRadius = 62f
+    private val stickMaxRadius = UiControlSpecs.TOUCH_STICK_RADIUS
     private val stickDeadzone = 0.12f
 
     private var fireCenterX = 858f
     private var fireCenterY = 114f
-    private val fireRadius = 46f
+    private val fireRadius = UiControlSpecs.TOUCH_FIRE_RADIUS
 
     private var secCenterX = 752f
     private var secCenterY = 98f
-    private val secRadius = 38f
+    private val secRadius = UiControlSpecs.TOUCH_SECONDARY_RADIUS
 
     val pauseButtonRect = HitRect()
 
     // Callbacks wired by game coordinator
     var isGameplayControlsActive: () -> Boolean = { false }
+    var isSplashActive: () -> Boolean = { false }
     var onModalTap: (Float, Float) -> Unit = { _, _ -> }
     var onPauseRequested: () -> Unit = {}
     var onBackRequested: () -> Unit = {}
@@ -77,18 +89,27 @@ class CombatInputController(
         fireCenterY = bottomY + 112f
         secCenterX = rightX - 202f
         secCenterY = bottomY + 94f
-        pauseButtonRect.set(rightX - 104f, topY - 50f, 92f, 48f)
+        pauseButtonRect.set(
+            rightX - UiControlSpecs.HUD_PAUSE_W - 12f,
+            topY - UiControlSpecs.HUD_PAUSE_H - 2f,
+            UiControlSpecs.HUD_PAUSE_W,
+            UiControlSpecs.HUD_PAUSE_H,
+        )
     }
 
     fun resetActiveTouches() {
         stickPointerId = -1
         firePointerId = -1
         secondaryPointerId = -1
+        pausePointerId = -1
+        modalPointerId = -1
         stickVecX = 0f
         stickVecY = 0f
         fireTouchHeld = false
         secondaryTouchHeld = false
         secondaryJustPressedQueued = false
+        pauseTouchHeld = false
+        modalPressActive = false
     }
 
     fun sampleInput(autoFire: Boolean): InputFrame {
@@ -125,12 +146,20 @@ class CombatInputController(
 
         if (!isGameplayControlsActive()) {
             resetActiveTouches()
-            onModalTap(wx, wy)
+            if (isSplashActive()) {
+                onModalTap(wx, wy)
+            } else {
+                modalPointerId = pointer
+                modalPressActive = true
+                modalPressX = wx
+                modalPressY = wy
+            }
             return true
         }
 
         if (pauseButtonRect.contains(wx, wy)) {
-            onPauseRequested()
+            pausePointerId = pointer
+            pauseTouchHeld = true
             return true
         }
 
@@ -160,15 +189,49 @@ class CombatInputController(
     }
 
     override fun touchDragged(screenX: Int, screenY: Int, pointer: Int): Boolean {
-        if (!isGameplayControlsActive()) return true
         unproject(screenX, screenY)
+        val wx = scratchVec.x
+        val wy = scratchVec.y
+
+        if (pointer == modalPointerId && modalPressActive) {
+            modalPressX = wx
+            modalPressY = wy
+            return true
+        }
+        if (pointer == pausePointerId) {
+            pauseTouchHeld = pauseButtonRect.contains(wx, wy)
+            return true
+        }
+        if (!isGameplayControlsActive()) return true
         if (pointer == stickPointerId) {
-            updateStickFromWorld(scratchVec.x, scratchVec.y)
+            updateStickFromWorld(wx, wy)
         }
         return true
     }
 
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        unproject(screenX, screenY)
+        val wx = scratchVec.x
+        val wy = scratchVec.y
+
+        if (pointer == modalPointerId) {
+            modalPointerId = -1
+            val wasActive = modalPressActive
+            modalPressActive = false
+            if (wasActive && !isGameplayControlsActive()) {
+                onModalTap(wx, wy)
+            }
+            return true
+        }
+        if (pointer == pausePointerId) {
+            pausePointerId = -1
+            val trigger = pauseTouchHeld && pauseButtonRect.contains(wx, wy)
+            pauseTouchHeld = false
+            if (trigger && isGameplayControlsActive()) {
+                onPauseRequested()
+            }
+            return true
+        }
         if (pointer == stickPointerId) {
             stickPointerId = -1
             stickVecX = 0f
@@ -216,8 +279,6 @@ class CombatInputController(
 
     fun renderControls(
         shapes: ShapeRenderer,
-        batch: SpriteBatch,
-        font: BitmapFont,
         phase: GamePhase,
         vehicle: VehicleType,
         autoFire: Boolean,
@@ -227,62 +288,87 @@ class CombatInputController(
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
-        // Left Analog Stick Base + Knob
-        scratchColor.set(0.08f, 0.12f, 0.22f, 0.56f)
+        // Left Analog Stick Base + Directional Arrows + Knob
+        scratchColor.set(0.06f, 0.10f, 0.19f, 0.62f)
         shapes.color = scratchColor
         shapes.circle(stickCenterX, stickCenterY, stickMaxRadius, 28)
 
-        scratchColor.set(0.13f, 0.83f, 0.93f, 0.22f)
+        scratchColor.set(0.13f, 0.83f, 0.93f, if (stickPointerId != -1) 0.34f else 0.22f)
         shapes.color = scratchColor
         shapes.circle(stickCenterX, stickCenterY, stickMaxRadius - 3f, 24)
 
+        scratchColor.set(0.97f, 0.98f, 0.99f, if (stickPointerId != -1) 0.55f else 0.32f)
+        UiIcons.drawStickCardinalArrows(shapes, stickCenterX, stickCenterY, stickMaxRadius, scratchColor)
+
         val knobX = stickCenterX + stickVecX * (stickMaxRadius * 0.72f)
         val knobY = stickCenterY + stickVecY * (stickMaxRadius * 0.72f)
-        scratchColor.set(0.13f, 0.83f, 0.93f, if (stickPointerId != -1) 0.85f else 0.60f)
+        scratchColor.set(0.13f, 0.83f, 0.93f, if (stickPointerId != -1) 0.92f else 0.68f)
         shapes.color = scratchColor
         shapes.circle(knobX, knobY, 24f, 20)
 
         // Secondary Contextual Button (JUMP for Buggy, FOCUS for Helicopter)
         val secAccent = if (vehicle == VehicleType.BUGGY) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_PRIMARY
-        scratchColor.set(secAccent.r, secAccent.g, secAccent.b, if (secondaryTouchHeld) 0.55f else 0.28f)
+        val secPressed = secondaryTouchHeld || keySecondary
+        // Outer accent rim ring
+        scratchColor.set(secAccent.r, secAccent.g, secAccent.b, if (secPressed) 0.95f else 0.68f)
         shapes.color = scratchColor
-        shapes.circle(secCenterX, secCenterY, secRadius, 24)
+        shapes.circle(secCenterX, secCenterY, secRadius + if (secPressed) 3.0f else 1.5f, 26)
+        // Dark translucent disc backing for high-contrast vector icon readability
+        scratchColor.set(0.07f, 0.11f, 0.20f, if (secPressed) 0.78f else 0.68f)
+        shapes.color = scratchColor
+        shapes.circle(secCenterX, secCenterY, secRadius - 1.5f, 24)
+        // Accent tint fill
+        scratchColor.set(secAccent.r, secAccent.g, secAccent.b, if (secPressed) 0.48f else 0.20f)
+        shapes.color = scratchColor
+        shapes.circle(secCenterX, secCenterY, secRadius - 1.5f, 24)
 
-        // Primary FIRE Button (with Auto-Fire glow ring)
-        if (autoFire) {
-            scratchColor.set(GameUiPalette.ACCENT_WARN.r, GameUiPalette.ACCENT_WARN.g, GameUiPalette.ACCENT_WARN.b, 0.45f)
-            shapes.color = scratchColor
-            shapes.circle(fireCenterX, fireCenterY, fireRadius + 5f, 26)
+        val secIconScale = if (secPressed) 1.08f else 1.0f
+        scratchIconAccent.set(secAccent.r, secAccent.g, secAccent.b, 0.95f)
+        if (vehicle == VehicleType.BUGGY) {
+            UiIcons.drawJumpActionIcon(shapes, secCenterX, secCenterY, GameUiPalette.TEXT_PRIMARY, scratchIconAccent, secIconScale)
+        } else {
+            UiIcons.drawFocusActionIcon(shapes, secCenterX, secCenterY, GameUiPalette.TEXT_PRIMARY, scratchIconAccent, secIconScale)
         }
-        scratchColor.set(GameUiPalette.ACCENT_WARN.r, GameUiPalette.ACCENT_WARN.g, GameUiPalette.ACCENT_WARN.b, if (fireTouchHeld) 0.62f else 0.32f)
-        shapes.color = scratchColor
-        shapes.circle(fireCenterX, fireCenterY, fireRadius, 24)
-        shapes.end()
 
-        batch.begin()
-        val secLabel = if (vehicle == VehicleType.BUGGY) "JUMP" else "FOCUS"
-        GameUiPrimitives.drawCenteredText(
-            batch = batch,
-            font = font,
-            layout = scratchLayout,
-            text = secLabel,
-            centerX = secCenterX,
-            centerY = secCenterY,
-            scale = 0.44f,
-            color = GameUiPalette.TEXT_PRIMARY,
+        // Primary FIRE / AUTO-FIRE Button
+        val firePressed = fireTouchHeld || keyFire
+        if (autoFire) {
+            scratchColor.set(GameUiPalette.ACCENT_WARN.r, GameUiPalette.ACCENT_WARN.g, GameUiPalette.ACCENT_WARN.b, 0.42f)
+            shapes.color = scratchColor
+            shapes.circle(fireCenterX, fireCenterY, fireRadius + 6.5f, 28)
+        }
+        // Crisp amber rim ring
+        scratchColor.set(GameUiPalette.ACCENT_WARN.r, GameUiPalette.ACCENT_WARN.g, GameUiPalette.ACCENT_WARN.b, if (firePressed || autoFire) 0.98f else 0.76f)
+        shapes.color = scratchColor
+        shapes.circle(fireCenterX, fireCenterY, fireRadius + if (firePressed) 2.5f else 1.5f, 28)
+        // Dark backing + warm amber fill
+        scratchColor.set(0.08f, 0.10f, 0.18f, 0.72f)
+        shapes.color = scratchColor
+        shapes.circle(fireCenterX, fireCenterY, fireRadius - 2.0f, 26)
+        scratchColor.set(
+            GameUiPalette.ACCENT_WARN.r,
+            GameUiPalette.ACCENT_WARN.g,
+            GameUiPalette.ACCENT_WARN.b,
+            when {
+                firePressed -> 0.56f
+                autoFire -> 0.34f
+                else -> 0.22f
+            },
         )
-        GameUiPrimitives.drawCenteredText(
-            batch = batch,
-            font = font,
-            layout = scratchLayout,
-            text = if (autoFire) "AUTO" else "FIRE",
-            centerX = fireCenterX,
-            centerY = fireCenterY,
-            scale = 0.50f,
-            color = GameUiPalette.TEXT_PRIMARY,
+        shapes.color = scratchColor
+        shapes.circle(fireCenterX, fireCenterY, fireRadius - 2.0f, 26)
+
+        val fireIconScale = if (firePressed) 1.08f else 1.0f
+        UiIcons.drawFireActionIcon(
+            shapes = shapes,
+            cx = fireCenterX,
+            cy = fireCenterY,
+            primaryColor = GameUiPalette.TEXT_PRIMARY,
+            accentColor = GameUiPalette.ACCENT_WARN,
+            autoFire = autoFire,
+            scale = fireIconScale,
         )
-        font.data.setScale(1f)
-        batch.end()
+        shapes.end()
     }
 
     private fun updateStickFromWorld(wx: Float, wy: Float) {
