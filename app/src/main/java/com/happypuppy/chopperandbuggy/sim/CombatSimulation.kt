@@ -298,7 +298,7 @@ class CombatSimulation(seed: Long = 1988L) {
                 for (i in 0 until wave.count) {
                     val e = spawnEnemy(
                         type = wave.enemyType,
-                        x = CombatConstants.WORLD_W + 40f + i * 54f,
+                        x = CombatConstants.OFFSCREEN_RIGHT_SPAWN_X + i * 54f,
                         y = baseY,
                         formationId = formId,
                     )
@@ -308,15 +308,15 @@ class CombatSimulation(seed: Long = 1988L) {
             }
             EnemyType.ROLLING_MINE -> {
                 for (i in 0 until wave.count) {
-                    spawnEnemy(EnemyType.ROLLING_MINE, CombatConstants.WORLD_W + 30f + i * 110f, CombatConstants.GROUND_Y)
+                    spawnEnemy(EnemyType.ROLLING_MINE, CombatConstants.OFFSCREEN_RIGHT_SPAWN_X + i * 110f, CombatConstants.GROUND_Y)
                 }
             }
             else -> {
-                spawnEnemy(wave.enemyType, CombatConstants.WORLD_W + 45f, CombatConstants.GROUND_Y)
+                spawnEnemy(wave.enemyType, CombatConstants.OFFSCREEN_RIGHT_SPAWN_X + 5f, CombatConstants.GROUND_Y)
             }
         }
         if (wave.spawnPodAfter) {
-            spawnOrangePod(CombatConstants.WORLD_W + 90f)
+            spawnOrangePod(CombatConstants.OFFSCREEN_RIGHT_SPAWN_X + 50f)
         }
     }
 
@@ -368,7 +368,7 @@ class CombatSimulation(seed: Long = 1988L) {
         while (podIt.hasNext()) {
             val pod = podIt.next()
             pod.x -= currentScrollSpeed * dt
-            if (pod.x < -50f) podIt.remove()
+            if (pod.x < CombatConstants.OFFSCREEN_LEFT_DESPAWN_X) podIt.remove()
         }
 
         val orbIt = shieldOrbs.iterator()
@@ -386,7 +386,7 @@ class CombatSimulation(seed: Long = 1988L) {
                 orbIt.remove()
                 continue
             }
-            if (orb.x < -50f) orbIt.remove()
+            if (orb.x < CombatConstants.OFFSCREEN_LEFT_DESPAWN_X) orbIt.remove()
         }
 
         val coreIt = weaponCores.iterator()
@@ -408,7 +408,7 @@ class CombatSimulation(seed: Long = 1988L) {
                 coreIt.remove()
                 continue
             }
-            if (core.x < -50f) coreIt.remove()
+            if (core.x < CombatConstants.OFFSCREEN_LEFT_DESPAWN_X) coreIt.remove()
         }
     }
 
@@ -426,7 +426,11 @@ class CombatSimulation(seed: Long = 1988L) {
             p.x += p.vx * dt
             p.y += p.vy * dt
 
-            if (p.x < -60f || p.x > CombatConstants.WORLD_W + 60f || p.y < CombatConstants.GROUND_Y - 12f || p.y > CombatConstants.WORLD_H + 50f) {
+            if (p.x < CombatConstants.PROJECTILE_DESPAWN_LEFT_X ||
+                p.x > CombatConstants.PROJECTILE_DESPAWN_RIGHT_X ||
+                p.y < CombatConstants.GROUND_Y - 12f ||
+                p.y > CombatConstants.WORLD_H + 50f
+            ) {
                 p.dead = true
                 continue
             }
@@ -866,6 +870,34 @@ class CombatSimulation(seed: Long = 1988L) {
             pop.y += 28f * dt
             if (pop.age >= pop.duration) popIt.remove()
         }
+    }
+
+    fun matchesHudSnapshot(snapshot: HudSnapshot): Boolean {
+        if (phase != snapshot.phase) return false
+        if (player.vehicle != snapshot.vehicle) return false
+        if (playMode != snapshot.playMode) return false
+        if (stageConfig.biome != snapshot.biome) return false
+        if (stageConfig.stageNumber != snapshot.stageNumber) return false
+        if (stageConfig.loopNumber != snapshot.loopNumber) return false
+        if (score != snapshot.score) return false
+        if (highScore != snapshot.highScore) return false
+        if (lives != snapshot.lives) return false
+        if (player.weaponLevel != snapshot.weaponLevel) return false
+        if (player.shieldTimer != snapshot.shieldTimer) return false
+        val gooseWarning = goose.active && goose.warningTimer > 0f
+        if (gooseWarning != snapshot.gooseWarning) return false
+        val gooseActive = goose.active && goose.warningTimer <= 0f
+        if (gooseActive != snapshot.gooseActive) return false
+        val gooseHpRatio = if (goose.active) (goose.totalHp / goose.maxTotalHp).coerceIn(0f, 1f) else 0f
+        if (gooseHpRatio != snapshot.gooseHpRatio) return false
+        if (boss.active != snapshot.bossActive) return false
+        val bossName = if (boss.active) boss.type.displayName else ""
+        if (bossName != snapshot.bossName) return false
+        val bossHpRatio = if (boss.active) (boss.totalHp / boss.maxTotalHp).coerceIn(0f, 1f) else 0f
+        if (bossHpRatio != snapshot.bossHpRatio) return false
+        if (stageClearBonus != snapshot.stageClearBonus) return false
+        if (isNewBest != snapshot.isNewBest) return false
+        return true
     }
 
     fun buildHudSnapshot(): HudSnapshot = HudSnapshot(

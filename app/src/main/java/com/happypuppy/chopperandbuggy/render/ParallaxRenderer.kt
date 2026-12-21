@@ -33,30 +33,59 @@ class ParallaxRenderer(private val sprites: CombatSprites) {
             BiomeType.FORTRESS -> sprites.roadFortress
         }
 
-        // Cover-aspect scaling across full extended viewport bounds, wrapped continuously so edges never clip
-        val scale = max(worldW / bg.width.toFloat(), worldH / bg.height.toFloat())
+        // Cover-aspect scaling across full extended viewport bounds + 10 u shake overscan
+        val viewLeft = leftX - SHAKE_OVERSCAN
+        val viewBottom = bottomY - SHAKE_OVERSCAN
+        val viewW = worldW + SHAKE_OVERSCAN * 2f
+        val viewH = worldH + SHAKE_OVERSCAN * 2f
+        val viewRight = viewLeft + viewW
+
+        val scale = max(viewW / bg.width.toFloat(), viewH / bg.height.toFloat())
         val drawW = bg.width * scale
         val drawH = bg.height * scale
-        val parallaxShift = (scrollOffset * 0.08f) % drawW
-        val bgX = leftX - parallaxShift
-        val bgY = bottomY + (worldH - drawH) * 0.5f
+        val rawShift = (scrollOffset * 0.08f) % drawW
+        val parallaxShift = if (rawShift < 0f) rawShift + drawW else rawShift
+        val bgX = viewLeft - parallaxShift
+        val bgY = viewBottom + (viewH - drawH) * 0.5f
 
         batch.setColor(0.95f, 0.95f, 0.95f, 1f)
-        batch.draw(bg, bgX, bgY, drawW, drawH)
-        if (bgX + drawW < leftX + worldW) {
-            batch.draw(bg, bgX + drawW, bgY, drawW, drawH)
+        var tileX = bgX
+        while (tileX < viewRight) {
+            batch.draw(bg, tileX, bgY, drawW, drawH)
+            tileX += drawW
         }
 
-        // Seamless roadbed strip along y = 0..GROUND_Y (74 u) across full extended width
+        // Seamless unstretched roadbed strip along y = 0..GROUND_Y (74 u) across full extended width
         val tileW = 512f
         val roadH = CombatConstants.GROUND_Y
-        val offset = scrollOffset % tileW
-        var x = leftX - offset - tileW
-        val endX = leftX + worldW + tileW
+        val rawRoadOffset = scrollOffset % tileW
+        val offset = if (rawRoadOffset < 0f) rawRoadOffset + tileW else rawRoadOffset
+        var x = viewLeft - offset - tileW
+        val endX = viewRight + tileW
         batch.setColor(1f, 1f, 1f, 1f)
         while (x < endX) {
-            batch.draw(road, x, bottomY, tileW, roadH - bottomY)
+            batch.draw(road, x, 0f, tileW, roadH)
+            // Non-stretched lower road skirt below y = 0 (covers shake overscan and narrower-than-16:9 tablets)
+            if (viewBottom < 0f) {
+                batch.draw(
+                    road,
+                    x,
+                    viewBottom,
+                    tileW,
+                    -viewBottom + 0.5f,
+                    0,
+                    road.height - 2,
+                    road.width,
+                    2,
+                    false,
+                    false,
+                )
+            }
             x += tileW
         }
+    }
+
+    companion object {
+        const val SHAKE_OVERSCAN = 10f
     }
 }

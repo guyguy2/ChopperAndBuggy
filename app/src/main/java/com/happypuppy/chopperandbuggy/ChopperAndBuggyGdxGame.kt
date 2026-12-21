@@ -52,6 +52,9 @@ class ChopperAndBuggyGdxGame(
     private lateinit var splash: StartupSplashController
 
     private val eventScratch = ArrayList<CombatEvent>(16)
+    private val onSpawnSparks: (Float, Float) -> Unit = { sx, sy ->
+        renderer.spawnBurstSparks(sx, sy, 8)
+    }
     private var firstFrameSignaled = false
     private var lastScoreRecorded = 0
     private var scorePersistenceInvalidated = false
@@ -91,6 +94,7 @@ class ChopperAndBuggyGdxGame(
         inputController.onPauseRequested = {
             if (!splash.isActive && hudModals.subModal == SubModal.NONE) {
                 if (engine.sim.phase == GamePhase.PLAYING) {
+                    persistScoreIfHigher()
                     engine.pause()
                     audio.stopRotorLoop()
                 } else if (engine.sim.phase == GamePhase.PAUSED) {
@@ -109,6 +113,7 @@ class ChopperAndBuggyGdxGame(
                     hudModals.subModal = SubModal.NONE
                 }
                 engine.sim.phase == GamePhase.PLAYING -> {
+                    persistScoreIfHigher()
                     engine.pause()
                     audio.stopRotorLoop()
                 }
@@ -136,6 +141,7 @@ class ChopperAndBuggyGdxGame(
                     onLaunchMission = { vehicle, mode ->
                         lastScoreRecorded = 0
                         scorePersistenceInvalidated = false
+                        audio.resetShake()
                         repository.setLastVehicle(vehicle)
                         val hi = repository.profile.highScores.getFor(vehicle, mode)
                         engine.startMission(vehicle, mode, existingHighScore = hi, seed = System.nanoTime())
@@ -143,8 +149,10 @@ class ChopperAndBuggyGdxGame(
                     onResume = { engine.resume() },
                     onNextStage = { engine.nextStage() },
                     onRetry = {
+                        persistScoreIfHigher()
                         lastScoreRecorded = 0
                         scorePersistenceInvalidated = false
+                        audio.resetShake()
                         val hi = repository.profile.highScores.getFor(hudModals.selectedVehicle, hudModals.selectedMode)
                         engine.startMission(hudModals.selectedVehicle, hudModals.selectedMode, existingHighScore = hi, seed = System.nanoTime())
                     },
@@ -201,12 +209,13 @@ class ChopperAndBuggyGdxGame(
     override fun render() {
         val rawDt = Gdx.graphics.deltaTime
         val settings = repository.profile.settings
-        val effectiveReducedMotion = settings.reducedMotion || buildInfo.systemReducedMotionProvider()
+        val systemReducedMotion = buildInfo.systemReducedMotionProvider()
+        val effectiveReducedMotion = settings.reducedMotion || systemReducedMotion
 
         if (splash.isActive) {
             splash.step(rawDt, reducedMotion = effectiveReducedMotion)
         }
-        if (!splash.isActive && engine.sim.phase == GamePhase.INTRO) {
+        if ((!splash.isActive || splash.isRevealingUnderlying) && engine.sim.phase == GamePhase.INTRO) {
             engine.finishIntro()
         }
 
@@ -229,15 +238,19 @@ class ChopperAndBuggyGdxGame(
                 events = eventScratch,
                 settings = settings,
                 effectiveReducedMotion = effectiveReducedMotion,
-                onSpawnSparks = { sx, sy -> renderer.spawnBurstSparks(sx, sy, 8) },
+                onSpawnSparks = onSpawnSparks,
             )
-            if (!scorePersistenceInvalidated && engine.sim.score > lastScoreRecorded) {
-                lastScoreRecorded = engine.sim.score
-                repository.recordScore(engine.sim.player.vehicle, engine.sim.playMode, engine.sim.score)
+            if (engine.sim.phase != GamePhase.PLAYING) {
+                persistScoreIfHigher()
             }
         }
 
-        audio.stepShake(rawDt, effectiveReducedMotion)
+        val isPlayingActive = !splash.isActive && hudModals.subModal == SubModal.NONE && engine.sim.phase == GamePhase.PLAYING
+        if (isPlayingActive) {
+            audio.stepShake(rawDt, effectiveReducedMotion)
+        } else if (engine.sim.phase == GamePhase.READY || engine.sim.phase == GamePhase.INTRO) {
+            audio.resetShake()
+        }
 
         val heliActive = engine.sim.player.vehicle == VehicleType.HELICOPTER ||
             (engine.sim.wingman.active && engine.sim.wingman.vehicle == VehicleType.HELICOPTER && engine.sim.wingman.isOperational)
@@ -250,9 +263,9 @@ class ChopperAndBuggyGdxGame(
             splashActive = splash.isActive,
         )
 
-        // Apply camera trauma shake
+        // Apply camera trauma shake only during active PLAYING frames
         val cam = viewport.camera
-        val shakeMag = audio.shakeTrauma * audio.shakeTrauma * 9f
+        val shakeMag = if (isPlayingActive) audio.shakeTrauma * audio.shakeTrauma * 9f else 0f
         val shakeX = if (shakeMag > 0.05f) sin(engine.sim.stageClock * 65f) * shakeMag else 0f
         val shakeY = if (shakeMag > 0.05f) sin(engine.sim.stageClock * 83f) * shakeMag else 0f
         cam.position.set(CombatConstants.WORLD_W * 0.5f + shakeX, CombatConstants.WORLD_H * 0.5f + shakeY, 0f)
@@ -299,6 +312,7 @@ class ChopperAndBuggyGdxGame(
             bottomY = bottomY,
             worldW = worldW,
             worldH = worldH,
+            systemReducedMotion = systemReducedMotion,
             pausePressed = inputController.pauseTouchHeld,
             modalPressActive = inputController.modalPressActive,
             modalPressX = inputController.modalPressX,
@@ -335,7 +349,7 @@ class ChopperAndBuggyGdxGame(
     private fun persistScoreIfHigher() {
         val phase = engine.sim.phase
         if (scorePersistenceInvalidated || phase == GamePhase.READY || phase == GamePhase.INTRO) return
-        if (engine.sim.score > 0) {
+        if (engine.sim.score > lastScoreRecorded) {
             repository.recordScore(engine.sim.player.vehicle, engine.sim.playMode, engine.sim.score)
             lastScoreRecorded = engine.sim.score
         }

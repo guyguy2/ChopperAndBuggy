@@ -8,6 +8,7 @@ class CombatEngine(seed: Long = 1988L) {
     val sim = CombatSimulation(seed)
     private var accumulator = 0f
     private var pendingSecondaryJustPressed = false
+    private val stepInputScratch = InputFrame()
     private var lastSnapshot = sim.buildHudSnapshot()
     var hudSnapshot: HudSnapshot = lastSnapshot
         private set
@@ -34,13 +35,15 @@ class CombatEngine(seed: Long = 1988L) {
         accumulator += dt
         var substeps = 0
         while (accumulator >= CombatConstants.FIXED_STEP && substeps < CombatConstants.MAX_SUBSTEPS) {
-            val frameInput = if (pendingSecondaryJustPressed) {
-                if (input.secondaryJustPressed) input else input.copy(secondaryJustPressed = true)
-            } else {
-                if (input.secondaryJustPressed) input.copy(secondaryJustPressed = false) else input
-            }
+            stepInputScratch.set(
+                moveX = input.moveX,
+                moveY = input.moveY,
+                fireHeld = input.fireHeld,
+                secondaryHeld = input.secondaryHeld,
+                secondaryJustPressed = pendingSecondaryJustPressed,
+            )
             pendingSecondaryJustPressed = false
-            sim.stepFixed(frameInput, CombatConstants.FIXED_STEP)
+            sim.stepFixed(stepInputScratch, CombatConstants.FIXED_STEP)
             accumulator -= CombatConstants.FIXED_STEP
             substeps++
             if (sim.phase != GamePhase.PLAYING) {
@@ -99,8 +102,8 @@ class CombatEngine(seed: Long = 1988L) {
     }
 
     fun refreshSnapshot(): Boolean {
+        if (sim.matchesHudSnapshot(lastSnapshot)) return false
         val next = sim.buildHudSnapshot()
-        if (next == lastSnapshot) return false
         lastSnapshot = next
         hudSnapshot = next
         return true

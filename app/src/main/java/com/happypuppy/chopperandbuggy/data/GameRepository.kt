@@ -24,7 +24,8 @@ class GameRepository {
     private fun load(): SavedProfile {
         val raw = try {
             prefs.getString(KEY_PROFILE, "")
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Gdx.app?.error(TAG, "Failed to load saved profile", e)
             ""
         }
         return CombatSaveCodec.decode(raw)
@@ -35,8 +36,8 @@ class GameRepository {
         try {
             prefs.putString(KEY_PROFILE, CombatSaveCodec.encode(next))
             prefs.flush()
-        } catch (_: Exception) {
-            // Safe fallback if storage unavailable.
+        } catch (e: Exception) {
+            Gdx.app?.error(TAG, "Failed to persist saved profile", e)
         }
     }
 
@@ -62,6 +63,7 @@ class GameRepository {
     }
 
     companion object {
+        private const val TAG = "GameRepository"
         private const val PREFS_NAME = "chopper_and_buggy_prefs"
         private const val KEY_PROFILE = "profile_v1"
     }

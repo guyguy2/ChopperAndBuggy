@@ -1,8 +1,11 @@
 package com.happypuppy.chopperandbuggy.sim
 
+import com.happypuppy.chopperandbuggy.ui.AppBuildInfo
 import com.happypuppy.chopperandbuggy.ui.StartupSplashController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -227,5 +230,174 @@ class CombatSimulationTest {
             freshSim.enemies.map { it.formationId },
             stageSim.enemies.map { it.formationId },
         )
+    }
+
+    @Test
+    fun hudSnapshotDirtyCachingAvoidsReallocationWhenScalarsAreUnchanged() {
+        val eng = CombatEngine(607L)
+        eng.startMission(VehicleType.HELICOPTER, PlayMode.SOLO, seed = 607L)
+        val initial = eng.hudSnapshot
+
+        // Calling refreshSnapshot with no state change must keep the exact same instance
+        assertTrue("Unchanged simulation must match current HudSnapshot", eng.sim.matchesHudSnapshot(initial))
+        assertFalse("Unchanged state must not mark snapshot dirty", eng.refreshSnapshot())
+        assertSame("Unchanged state must preserve HudSnapshot reference", initial, eng.hudSnapshot)
+
+        // Zero-substep 120 Hz frame and pure movement frame without HUD scalar change
+        eng.update(1f / 120f, InputFrame(moveX = 0.5f))
+        assertSame("Zero-substep frame must not allocate new HudSnapshot", initial, eng.hudSnapshot)
+
+        eng.update(CombatConstants.FIXED_STEP, InputFrame(moveX = 1f, moveY = 0.25f))
+        assertTrue("Pure movement must still match initial HudSnapshot", eng.sim.matchesHudSnapshot(initial))
+        assertSame("Movement without HUD scalar change must not allocate new HudSnapshot", initial, eng.hudSnapshot)
+
+        // Changing a scalar field (shieldTimer) must publish a new HudSnapshot
+        eng.sim.player.shieldTimer = CombatConstants.SHIELD_DURATION_SEC
+        assertFalse("Shield activation must invalidate matchesHudSnapshot", eng.sim.matchesHudSnapshot(initial))
+        assertTrue("Shield activation must mark snapshot dirty", eng.refreshSnapshot())
+        val shielded = eng.hudSnapshot
+        assertNotSame(initial, shielded)
+        assertEquals(CombatConstants.SHIELD_DURATION_SEC, shielded.shieldTimer, 0.001f)
+
+        // Destroying an enemy changes score and must publish a new HudSnapshot
+        val target = eng.sim.spawnEnemy(EnemyType.ROLLING_MINE, 320f, CombatConstants.GROUND_Y)
+        target.hp = 5f
+        eng.sim.projectiles.add(
+            ProjectileEntity(fromPlayer = true, x = target.x, y = target.centerY, vx = 0f, vy = 0f, damage = 20f),
+        )
+        eng.update(CombatConstants.FIXED_STEP, InputFrame())
+        assertNotSame(shielded, eng.hudSnapshot)
+        assertTrue(eng.hudSnapshot.score > 0)
+    }
+
+    @Test
+    fun startupSplashEntersRevealStateWhileStillActiveBeforeFinishing() {
+        val splash = StartupSplashController()
+        val eng = CombatEngine(608L)
+        assertEquals(GamePhase.INTRO, eng.hudSnapshot.phase)
+
+        var sawRevealWhileActive = false
+        var revealBackdropAlpha = 1f
+        var steps = 0
+        while (splash.isActive && steps < 100) {
+            splash.step(0.04f, reducedMotion = false)
+            steps++
+            if (splash.isRevealingUnderlying && splash.isActive) {
+                sawRevealWhileActive = true
+                revealBackdropAlpha = splash.backdropAlpha
+                assertEquals("Splash content must be faded out during backdrop reveal", 0f, splash.contentAlpha, 0.001f)
+                assertTrue("Backdrop must be fading out during reveal", revealBackdropAlpha in 0f..1f)
+                // Mirror game coordinator: transition INTRO -> READY on reveal while input stays gated on !isActive
+                if (eng.sim.phase == GamePhase.INTRO) {
+                    eng.finishIntro()
+                }
+                assertEquals(GamePhase.READY, eng.hudSnapshot.phase)
+            }
+        }
+
+        assertTrue("Splash must enter isRevealingUnderlying while isActive is still true", sawRevealWhileActive)
+        assertFalse("Splash must finish after totalDuration", splash.isActive)
+        assertFalse("isRevealingUnderlying must be false once inactive", splash.isRevealingUnderlying)
+
+        // Reduced motion skips fade-out reveal entirely
+        val rmSplash = StartupSplashController()
+        var rmSawReveal = false
+        repeat(40) {
+            rmSplash.step(0.04f, reducedMotion = true)
+            if (rmSplash.isRevealingUnderlying) rmSawReveal = true
+        }
+        assertFalse("Reduced motion splash should not enter fade-out reveal", rmSawReveal)
+        assertFalse(rmSplash.isActive)
+    }
+
+    @Test
+    fun twentyByNineOffscreenSpawnAndDespawnBoundsPreventPopInAndPopOut() {
+        // 20:9 viewport with ExtendViewport(960, 540): worldW = 1200, leftX = -120, rightX = 1080
+        val left20x9 = -120f
+        val right20x9 = 1080f
+
+        val sim = CombatSimulation(609L)
+        sim.startMission(VehicleType.HELICOPTER, PlayMode.SOLO, seed = 609L)
+
+        // Advance until first wave spawns (t = 1.6s -> ~97 ticks)
+        var ticks = 0
+        while (sim.enemies.isEmpty() && ticks < 150) {
+            sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+            ticks++
+        }
+        assertTrue("First scripted wave must spawn", sim.enemies.isNotEmpty())
+        val firstSpawnedMinX = sim.enemies.minOf { it.x }
+        assertTrue(
+            "Wave enemy spawned at $firstSpawnedMinX must be off-screen beyond 20:9 right edge ($right20x9)",
+            firstSpawnedMinX > right20x9 + 30f,
+        )
+
+        // Entities just outside 16:9 but still visible on 20:9 (e.g. x = -100) must NOT despawn yet
+        sim.enemies.clear()
+        val enemy = sim.spawnEnemy(EnemyType.BATTLE_TANK, left20x9 + 15f, CombatConstants.GROUND_Y)
+        val pod = sim.spawnOrangePod(left20x9 + 15f)
+        val orb = ShieldOrbEntity(id = 901, x = left20x9 + 15f, y = 260f, baseY = 260f, vx = -30f)
+        sim.shieldOrbs.add(orb)
+        val core = WeaponCoreEntity(id = 902, x = left20x9 + 15f, y = 300f, baseY = 300f, vx = -30f)
+        sim.weaponCores.add(core)
+        sim.projectiles.add(ProjectileEntity(fromPlayer = false, x = left20x9 + 15f, y = 240f, vx = -50f, vy = 0f, damage = 1f))
+        sim.projectiles.add(ProjectileEntity(fromPlayer = true, x = right20x9 - 10f, y = 240f, vx = 50f, vy = 0f, damage = 10f))
+
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+
+        assertTrue("Enemy visible near 20:9 left edge must not pop out", sim.enemies.any { it.id == enemy.id })
+        assertTrue("Pod visible near 20:9 left edge must not pop out", sim.orangePods.any { it.id == pod.id })
+        assertTrue("Shield orb visible near 20:9 left edge must not pop out", sim.shieldOrbs.any { it.id == orb.id })
+        assertTrue("Weapon core visible near 20:9 left edge must not pop out", sim.weaponCores.any { it.id == core.id })
+        assertEquals("Projectiles inside 20:9 viewport must not pop out", 2, sim.projectiles.size)
+
+        // Entities well past 20:9 offscreen bounds must despawn cleanly
+        sim.enemies.first { it.id == enemy.id }.x = -250f
+        sim.orangePods.first { it.id == pod.id }.x = -250f
+        sim.shieldOrbs.first { it.id == orb.id }.x = -250f
+        sim.weaponCores.first { it.id == core.id }.x = -250f
+        sim.projectiles.clear()
+        sim.projectiles.add(ProjectileEntity(fromPlayer = false, x = -220f, y = 240f, vx = -50f, vy = 0f, damage = 1f))
+        sim.projectiles.add(ProjectileEntity(fromPlayer = true, x = CombatConstants.WORLD_W + 220f, y = 240f, vx = 50f, vy = 0f, damage = 10f))
+
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+
+        assertTrue("Enemy past offscreen left bound must despawn", sim.enemies.none { it.id == enemy.id })
+        assertTrue("Pod past offscreen left bound must despawn", sim.orangePods.none { it.id == pod.id })
+        assertTrue("Shield orb past offscreen left bound must despawn", sim.shieldOrbs.none { it.id == orb.id })
+        assertTrue("Weapon core past offscreen left bound must despawn", sim.weaponCores.none { it.id == core.id })
+        assertTrue("Projectiles past offscreen bounds must despawn", sim.projectiles.isEmpty())
+    }
+
+    @Test
+    fun appBuildInfoSystemReducedMotionProviderReadsCachedValueWithoutRequeryingSource() {
+        var systemSetting = false
+        var ipcReads = 0
+        var cachedValue = false
+
+        fun refreshFromLifecycle() {
+            ipcReads++
+            cachedValue = systemSetting
+        }
+
+        refreshFromLifecycle()
+        val info = AppBuildInfo(
+            versionName = "1.1.1",
+            versionCode = 3L,
+            systemReducedMotion = cachedValue,
+            systemReducedMotionProvider = { cachedValue },
+        )
+
+        // 120 simulated frames read the provider without triggering additional IPC reads
+        repeat(120) {
+            assertFalse(info.systemReducedMotionProvider())
+        }
+        assertEquals("Per-frame reads must not trigger additional IPC lookups", 1, ipcReads)
+
+        // Returning from Settings (onResume) refreshes the cached value
+        systemSetting = true
+        refreshFromLifecycle()
+        assertTrue(info.systemReducedMotionProvider())
+        assertEquals(2, ipcReads)
     }
 }

@@ -27,6 +27,7 @@ class CombatInputController(
     private val scratchVec = Vector2()
     private val scratchColor = Color()
     private val scratchIconAccent = Color()
+    private val scratchInputFrame = InputFrame()
 
     // Strict pointer isolation
     private var stickPointerId = -1
@@ -90,8 +91,8 @@ class CombatInputController(
         secCenterX = rightX - 202f
         secCenterY = bottomY + 94f
         pauseButtonRect.set(
-            rightX - UiControlSpecs.HUD_PAUSE_W - 12f,
-            topY - UiControlSpecs.HUD_PAUSE_H - 2f,
+            UiControlSpecs.pauseButtonX(rightX),
+            UiControlSpecs.pauseButtonY(topY),
             UiControlSpecs.HUD_PAUSE_W,
             UiControlSpecs.HUD_PAUSE_H,
         )
@@ -130,7 +131,7 @@ class CombatInputController(
         val secPressed = secondaryJustPressedQueued
         secondaryJustPressedQueued = false
 
-        return InputFrame(
+        return scratchInputFrame.set(
             moveX = mx.coerceIn(-1f, 1f),
             moveY = my.coerceIn(-1f, 1f),
             fireHeld = fire,

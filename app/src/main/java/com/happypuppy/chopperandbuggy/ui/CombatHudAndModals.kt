@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.happypuppy.chopperandbuggy.render.CombatSprites
+import com.happypuppy.chopperandbuggy.render.ParallaxRenderer
 import com.happypuppy.chopperandbuggy.sim.CombatConstants
 import com.happypuppy.chopperandbuggy.sim.GamePhase
 import com.happypuppy.chopperandbuggy.sim.GameSettings
@@ -75,6 +76,18 @@ class CombatHudAndModals(
     private val confirmResetYesRect = HitRect()
     private val confirmResetCancelRect = HitRect()
 
+    // Cached formatted HUD strings (dirty integer checks avoid per-frame allocations)
+    private var cachedScore = Int.MIN_VALUE
+    private var cachedScoreText = ""
+    private var cachedHighScore = Int.MIN_VALUE
+    private var cachedHighScoreText = ""
+    private var cachedStage = Int.MIN_VALUE
+    private var cachedStageText = ""
+    private var cachedWeaponLevel = Int.MIN_VALUE
+    private var cachedWeaponLevelText = ""
+    private var cachedLives = Int.MIN_VALUE
+    private var cachedLivesText = ""
+
     var subModal: SubModal = SubModal.NONE
     var selectedVehicle: VehicleType = VehicleType.HELICOPTER
     var selectedMode: PlayMode = PlayMode.SOLO
@@ -94,6 +107,7 @@ class CombatHudAndModals(
         bottomY: Float,
         worldW: Float,
         worldH: Float,
+        systemReducedMotion: Boolean = buildInfo.systemReducedMotion,
         pausePressed: Boolean = false,
         modalPressActive: Boolean = false,
         modalPressX: Float = 0f,
@@ -111,10 +125,11 @@ class CombatHudAndModals(
         if (!splash.isActive || splash.isRevealingUnderlying) {
             when {
                 subModal == SubModal.HOW_TO_PLAY -> renderHowToPlayModal(batch, shapes, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
-                subModal == SubModal.SETTINGS -> renderSettingsModal(batch, shapes, settings, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
+                subModal == SubModal.SETTINGS -> renderSettingsModal(batch, shapes, settings, systemReducedMotion, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
                 subModal == SubModal.CONFIRM_RESET -> renderConfirmResetModal(batch, shapes, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
                 subModal == SubModal.ABOUT -> renderAboutModal(batch, shapes, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
-                hud.phase == GamePhase.READY -> renderTitleLaunchModal(batch, shapes, highScores, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
+                hud.phase == GamePhase.READY || (hud.phase == GamePhase.INTRO && splash.isRevealingUnderlying) ->
+                    renderTitleLaunchModal(batch, shapes, highScores, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
                 hud.phase == GamePhase.PAUSED -> renderPauseModal(batch, shapes, hud, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
                 hud.phase == GamePhase.STAGE_CLEAR -> renderStageClearModal(batch, shapes, hud, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
                 hud.phase == GamePhase.GAME_OVER -> renderGameOverModal(batch, shapes, hud, leftX, bottomY, worldW, worldH, centerX, modalPressActive, modalPressX, modalPressY)
@@ -137,49 +152,47 @@ class CombatHudAndModals(
         topY: Float,
         worldW: Float,
     ) {
-        val hudY = CombatConstants.HUD_TOP_Y
-        val hudH = topY - hudY
+        val hudY = UiControlSpecs.hudBarBottomY(topY)
+        val hudH = CombatConstants.HUD_HEIGHT
+        val overscan = ParallaxRenderer.SHAKE_OVERSCAN
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = GameUiPalette.SURFACE_HUD
-        shapes.rect(leftX, hudY, worldW, hudH)
+        shapes.rect(leftX - overscan, hudY, worldW + overscan * 2f, hudH + overscan)
         shapes.color = GameUiPalette.BORDER_SUBTLE
-        shapes.rect(leftX, hudY, worldW, 2f)
+        shapes.rect(leftX - overscan, hudY, worldW + overscan * 2f, 2f)
 
         // Weapon tier chip with bolt glyph
-        val wepX = leftX + 340f
+        val wepX = leftX + UiControlSpecs.HUD_WEAPON_CHIP_X_OFFSET
         GameUiPrimitives.drawRoundedRectFilled(shapes, wepX, hudY + 12f, 64f, 28f, 8f, GameUiPalette.SURFACE_ELEVATED)
         UiIcons.drawWeaponBoltIcon(shapes, wepX + 16f, hudY + 26f, GameUiPalette.ACCENT_WARN, 0.95f)
 
         // Shield countdown bar with shield crest glyph when active
         if (hud.shieldTimer > 0f) {
             val ratio = (hud.shieldTimer / CombatConstants.SHIELD_DURATION_SEC).coerceIn(0f, 1f)
-            val shieldX = wepX + 78f
-            UiIcons.drawShieldIcon(shapes, shieldX, hudY + 26f, GameUiPalette.ACCENT_PRIMARY, 1.0f)
-            GameUiPrimitives.drawRoundedRectFilled(shapes, shieldX + 12f, hudY + 19f, 78f, 14f, 6f, GameUiPalette.SURFACE_ELEVATED)
-            GameUiPrimitives.drawRoundedRectFilled(shapes, shieldX + 14f, hudY + 21f, 74f * ratio, 10f, 5f, GameUiPalette.ACCENT_PRIMARY)
+            val shieldIconX = leftX + UiControlSpecs.HUD_SHIELD_ICON_X_OFFSET
+            val shieldBarX = leftX + UiControlSpecs.HUD_SHIELD_BAR_X_OFFSET
+            val shieldBarW = UiControlSpecs.HUD_SHIELD_BAR_W
+            UiIcons.drawShieldIcon(shapes, shieldIconX, hudY + 26f, GameUiPalette.ACCENT_PRIMARY, 1.0f)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, shieldBarX, hudY + 19f, shieldBarW, 14f, 6f, GameUiPalette.SURFACE_ELEVATED)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, shieldBarX + 2f, hudY + 21f, (shieldBarW - 4f) * ratio, 10f, 5f, GameUiPalette.ACCENT_PRIMARY)
         }
 
         // Boss or Goose HP bar in center-right HUD with alert triangle glyph
+        val alertBarX = leftX + UiControlSpecs.HUD_ALERT_BAR_X_OFFSET
+        val alertIconX = leftX + UiControlSpecs.HUD_ALERT_ICON_X_OFFSET
         if (hud.bossActive || hud.gooseActive) {
             val ratio = if (hud.bossActive) hud.bossHpRatio else hud.gooseHpRatio
-            val barX = leftX + 528f
             val alertColor = if (hud.bossActive) GameUiPalette.ACCENT_DANGER else GameUiPalette.ACCENT_WARN
-            UiIcons.drawWarningIcon(shapes, barX - 14f, hudY + 25f, alertColor, GameUiPalette.SURFACE_HUD, 1.0f)
-            GameUiPrimitives.drawRoundedRectFilled(shapes, barX, hudY + 14f, 140f, 14f, 6f, GameUiPalette.SURFACE_ELEVATED)
-            GameUiPrimitives.drawRoundedRectFilled(shapes, barX + 2f, hudY + 16f, 136f * ratio, 10f, 5f, GameUiPalette.ACCENT_DANGER)
+            UiIcons.drawWarningIcon(shapes, alertIconX, hudY + 25f, alertColor, GameUiPalette.SURFACE_HUD, 1.0f)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, alertBarX, hudY + 14f, UiControlSpecs.HUD_ALERT_BAR_W, 14f, 6f, GameUiPalette.SURFACE_ELEVATED)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, alertBarX + 2f, hudY + 16f, (UiControlSpecs.HUD_ALERT_BAR_W - 4f) * ratio, 10f, 5f, GameUiPalette.ACCENT_DANGER)
         } else if (hud.gooseWarning) {
-            UiIcons.drawWarningIcon(shapes, leftX + 514f, hudY + 26f, GameUiPalette.ACCENT_WARN, GameUiPalette.SURFACE_HUD, 1.05f)
+            UiIcons.drawWarningIcon(shapes, alertIconX, hudY + 26f, GameUiPalette.ACCENT_WARN, GameUiPalette.SURFACE_HUD, 1.05f)
         }
 
-        // Pause icon button (>= 56 x 48 touch target, crisp two-bar pause glyph)
-        pauseBtnRect.set(
-            leftX + worldW - UiControlSpecs.HUD_PAUSE_W - 12f,
-            hudY + 2f,
-            UiControlSpecs.HUD_PAUSE_W,
-            UiControlSpecs.HUD_PAUSE_H,
-        )
+        // Pause icon button (single source of truth positioned in CombatInputController.updateLayout)
         GameUiPrimitives.drawButtonFramed(
             shapes = shapes,
             rect = pauseBtnRect,
@@ -197,25 +210,46 @@ class CombatHudAndModals(
         )
         shapes.end()
 
+        if (hud.score != cachedScore) {
+            cachedScore = hud.score
+            cachedScoreText = "SCR ${hud.score}"
+        }
+        if (hud.highScore != cachedHighScore) {
+            cachedHighScore = hud.highScore
+            cachedHighScoreText = "HI ${hud.highScore}"
+        }
+        if (hud.stageNumber != cachedStage) {
+            cachedStage = hud.stageNumber
+            cachedStageText = "STG ${hud.stageNumber}"
+        }
+        if (hud.weaponLevel != cachedWeaponLevel) {
+            cachedWeaponLevel = hud.weaponLevel
+            cachedWeaponLevelText = "L${hud.weaponLevel}"
+        }
+        if (hud.lives != cachedLives) {
+            cachedLives = hud.lives
+            cachedLivesText = "x${hud.lives}"
+        }
+
         batch.begin()
         val font = sprites.uiFont
         val rowY = hudY + 28f
-        GameUiPrimitives.drawLeftText(batch, font, layout, "SCR ${hud.score}", leftX + 16f, rowY, 0.50f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "HI ${hud.highScore}", leftX + 142f, rowY, 0.46f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "STG ${hud.stageNumber}", leftX + 260f, rowY, 0.48f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "L${hud.weaponLevel}", wepX + 28f, rowY, 0.48f, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedScoreText, leftX + 16f, rowY, 0.50f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedHighScoreText, leftX + 142f, rowY, 0.46f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedStageText, leftX + 260f, rowY, 0.48f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedWeaponLevelText, wepX + 28f, rowY, 0.48f, GameUiPalette.ACCENT_WARN)
 
         if (hud.gooseWarning) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, "GOOSE!", leftX + 528f, rowY, 0.46f, GameUiPalette.ACCENT_WARN)
+            GameUiPrimitives.drawLeftText(batch, font, layout, "GOOSE!", alertBarX, rowY, 0.46f, GameUiPalette.ACCENT_WARN)
         } else if (hud.bossActive) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, hud.bossName, leftX + 528f, hudY + 39f, 0.34f, GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawLeftText(batch, font, layout, hud.bossName, alertBarX, hudY + 39f, 0.34f, GameUiPalette.TEXT_PRIMARY)
         } else if (hud.gooseActive) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, "THE GOOSE", leftX + 528f, hudY + 39f, 0.34f, GameUiPalette.ACCENT_WARN)
+            GameUiPrimitives.drawLeftText(batch, font, layout, "THE GOOSE", alertBarX, hudY + 39f, 0.34f, GameUiPalette.ACCENT_WARN)
         }
 
         // Lives icon (vehicle sprite + multiplier)
         val livesX = pauseBtnRect.x - 94f
-        GameUiPrimitives.drawLeftText(batch, font, layout, "x${hud.lives}", livesX + 34f, rowY, 0.48f, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedLivesText, livesX + 34f, rowY, 0.48f, GameUiPalette.ACCENT_SUCCESS)
         val lifeTex = if (hud.vehicle == VehicleType.HELICOPTER) sprites.heli1 else sprites.buggy1
         batch.setColor(1f, 1f, 1f, 1f)
         batch.draw(lifeTex, livesX - 4f, hudY + 13f, 34f, 24f)
@@ -553,6 +587,7 @@ class CombatHudAndModals(
         batch: SpriteBatch,
         shapes: ShapeRenderer,
         settings: GameSettings,
+        systemReducedMotion: Boolean,
         leftX: Float,
         bottomY: Float,
         worldW: Float,
@@ -591,7 +626,7 @@ class CombatHudAndModals(
         aboutBtnRect.set(footerStartX + resetW + footerGap, footerY, aboutW, footerH)
         closeSubModalBtnRect.set(footerStartX + resetW + aboutW + footerGap * 2f, footerY, doneW, footerH)
 
-        val sysRm = buildInfo.systemReducedMotionProvider()
+        val sysRm = systemReducedMotion
         val rmActive = settings.reducedMotion || sysRm
 
         GameUiPrimitives.enableAlphaBlend()

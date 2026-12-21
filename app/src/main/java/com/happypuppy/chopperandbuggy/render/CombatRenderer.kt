@@ -87,11 +87,12 @@ class CombatRenderer(
         batch.end()
 
         // 2. Arena contrast floor band & subtle ground shadow strips
+        val overscan = ParallaxRenderer.SHAKE_OVERSCAN
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         scratchColor.set(0.03f, 0.05f, 0.11f, 0.36f)
         shapes.color = scratchColor
-        shapes.rect(leftX, CombatConstants.GROUND_Y, worldW, 24f)
+        shapes.rect(leftX - overscan, CombatConstants.GROUND_Y, worldW + overscan * 2f, 24f)
         shapes.end()
 
         if (!drawEntities) return
@@ -181,21 +182,34 @@ class CombatRenderer(
     private fun drawBoss(batch: SpriteBatch, sim: CombatSimulation) {
         val boss = sim.boss
         if (!boss.active) return
-        val anyFlash = boss.parts.any { it.hitFlashTimer > 0f }
-        if (anyFlash) batch.setColor(1f, 0.72f, 0.65f, 1f) else batch.setColor(1f, 1f, 1f, 1f)
 
-        when (boss.type) {
-            BossType.GOLIATH_GUNSHIP -> drawCentered(batch, sprites.bossGunship, boss.x, boss.y, 200f, 0f)
-            BossType.VALKYRIE_CARRIER -> drawCentered(batch, sprites.bossCarrier, boss.x, boss.y, 220f, 0f)
-            BossType.MHC2_CITADEL -> drawCentered(batch, sprites.bossCitadel, boss.x, boss.y, 200f, 0f)
-            BossType.IRON_CRAWLER_TRAIN -> {
-                for (i in 0 until boss.parts.size) {
-                    val part = boss.parts[i]
-                    if (!part.alive) continue
-                    val tex = if (part.isCore) sprites.bossTrainEngine else sprites.bossTrainCar
-                    val w = if (part.isCore) 96f else 80f
-                    drawCentered(batch, tex, boss.x + part.offsetX, boss.y + part.offsetY, w, 0f)
+        if (boss.type == BossType.IRON_CRAWLER_TRAIN) {
+            for (i in 0 until boss.parts.size) {
+                val part = boss.parts[i]
+                if (!part.alive) continue
+                if (part.hitFlashTimer > 0f) {
+                    batch.setColor(1f, 0.72f, 0.65f, 1f)
+                } else {
+                    batch.setColor(1f, 1f, 1f, 1f)
                 }
+                val tex = if (part.isCore) sprites.bossTrainEngine else sprites.bossTrainCar
+                val w = if (part.isCore) 96f else 80f
+                drawCentered(batch, tex, boss.x + part.offsetX, boss.y + part.offsetY, w, 0f)
+            }
+        } else {
+            var anyFlash = false
+            for (i in 0 until boss.parts.size) {
+                if (boss.parts[i].hitFlashTimer > 0f) {
+                    anyFlash = true
+                    break
+                }
+            }
+            if (anyFlash) batch.setColor(1f, 0.72f, 0.65f, 1f) else batch.setColor(1f, 1f, 1f, 1f)
+            when (boss.type) {
+                BossType.GOLIATH_GUNSHIP -> drawCentered(batch, sprites.bossGunship, boss.x, boss.y, 200f, 0f)
+                BossType.VALKYRIE_CARRIER -> drawCentered(batch, sprites.bossCarrier, boss.x, boss.y, 220f, 0f)
+                BossType.MHC2_CITADEL -> drawCentered(batch, sprites.bossCitadel, boss.x, boss.y, 200f, 0f)
+                BossType.IRON_CRAWLER_TRAIN -> Unit
             }
         }
         batch.setColor(1f, 1f, 1f, 1f)
@@ -375,11 +389,12 @@ class CombatRenderer(
 
         // 4. Shrapnel Nuke brief screen flash
         if (sim.shrapnelFlashTimer > 0f) {
+            val overscan = ParallaxRenderer.SHAKE_OVERSCAN
             val maxAlpha = if (reducedMotion) 0.15f else 0.45f
             val a = (sim.shrapnelFlashTimer / 0.28f).coerceIn(0f, 1f) * maxAlpha
             scratchColor.set(0.7f, 0.96f, 1f, a)
             shapes.color = scratchColor
-            shapes.rect(leftX, bottomY, worldW, worldH)
+            shapes.rect(leftX - overscan, bottomY - overscan, worldW + overscan * 2f, worldH + overscan * 2f)
         }
     }
 

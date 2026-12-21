@@ -115,6 +115,10 @@ class CombatAudioController {
         }
     }
 
+    fun resetShake() {
+        shakeTrauma = 0f
+    }
+
     fun syncState(
         phase: GamePhase,
         helicopterActive: Boolean,

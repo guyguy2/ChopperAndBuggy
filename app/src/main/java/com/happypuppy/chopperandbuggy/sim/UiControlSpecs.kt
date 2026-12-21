@@ -47,9 +47,25 @@ object UiControlSpecs {
     // Gameplay HUD & touch controls
     const val HUD_PAUSE_W = 56f
     const val HUD_PAUSE_H = 48f
+    const val HUD_PAUSE_RIGHT_MARGIN = 12f
+    const val HUD_PAUSE_BOTTOM_PADDING = 2f
+    const val HUD_WEAPON_CHIP_X_OFFSET = 340f
+    const val HUD_SHIELD_ICON_X_OFFSET = HUD_WEAPON_CHIP_X_OFFSET + 78f
+    const val HUD_SHIELD_BAR_X_OFFSET = HUD_SHIELD_ICON_X_OFFSET + 12f
+    const val HUD_SHIELD_BAR_W = 78f
+    const val HUD_ALERT_BAR_X_OFFSET = 550f
+    const val HUD_ALERT_BAR_W = 140f
+    const val HUD_ALERT_ICON_X_OFFSET = HUD_ALERT_BAR_X_OFFSET - 14f
+    const val HUD_WARNING_ICON_HALF_W = 7.6f
     const val TOUCH_FIRE_RADIUS = 46f
     const val TOUCH_SECONDARY_RADIUS = 38f
     const val TOUCH_STICK_RADIUS = 62f
+
+    fun hudBarBottomY(topY: Float): Float = topY - CombatConstants.HUD_HEIGHT
+
+    fun pauseButtonX(rightX: Float): Float = rightX - HUD_PAUSE_W - HUD_PAUSE_RIGHT_MARGIN
+
+    fun pauseButtonY(topY: Float): Float = hudBarBottomY(topY) + HUD_PAUSE_BOTTOM_PADDING
 
     // Modal icon button dimensions (all >= 48 x 48)
     const val TITLE_ACTION_H = 52f

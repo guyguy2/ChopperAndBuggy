@@ -130,7 +130,11 @@ object EnemyAndBossAi {
                 }
             }
 
-            if (e.x < -70f || e.x > CombatConstants.WORLD_W + 280f || e.y < -40f || e.y > CombatConstants.WORLD_H + 60f) {
+            if (e.x < CombatConstants.OFFSCREEN_LEFT_DESPAWN_X ||
+                e.x > CombatConstants.OFFSCREEN_RIGHT_DESPAWN_X ||
+                e.y < -40f ||
+                e.y > CombatConstants.WORLD_H + 60f
+            ) {
                 onEnemyEscaped(e)
                 it.remove()
             }

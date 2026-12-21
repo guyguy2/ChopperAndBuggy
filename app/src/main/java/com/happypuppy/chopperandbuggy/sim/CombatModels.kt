@@ -17,6 +17,13 @@ object CombatConstants {
     const val HELI_MIN_Y = 104f
     const val HELI_MAX_Y = 466f
 
+    // Widened off-screen horizontal bounds to prevent pop-in/out on 20:9+ displays
+    const val OFFSCREEN_LEFT_DESPAWN_X = -200f
+    const val OFFSCREEN_RIGHT_SPAWN_X = WORLD_W + 190f
+    const val OFFSCREEN_RIGHT_DESPAWN_X = WORLD_W + 460f
+    const val PROJECTILE_DESPAWN_LEFT_X = -180f
+    const val PROJECTILE_DESPAWN_RIGHT_X = WORLD_W + 180f
+
     const val FIXED_STEP = 1f / 60f
     const val MAX_RAW_DT = 0.05f
     const val MAX_SUBSTEPS = 4
@@ -168,12 +175,27 @@ class SplitMix64(seed: Long) {
 }
 
 data class InputFrame(
-    val moveX: Float = 0f,
-    val moveY: Float = 0f,
-    val fireHeld: Boolean = false,
-    val secondaryHeld: Boolean = false,
-    val secondaryJustPressed: Boolean = false,
-)
+    var moveX: Float = 0f,
+    var moveY: Float = 0f,
+    var fireHeld: Boolean = false,
+    var secondaryHeld: Boolean = false,
+    var secondaryJustPressed: Boolean = false,
+) {
+    fun set(
+        moveX: Float = 0f,
+        moveY: Float = 0f,
+        fireHeld: Boolean = false,
+        secondaryHeld: Boolean = false,
+        secondaryJustPressed: Boolean = false,
+    ): InputFrame {
+        this.moveX = moveX
+        this.moveY = moveY
+        this.fireHeld = fireHeld
+        this.secondaryHeld = secondaryHeld
+        this.secondaryJustPressed = secondaryJustPressed
+        return this
+    }
+}
 
 data class PlayerState(
     var vehicle: VehicleType = VehicleType.HELICOPTER,
@@ -274,10 +296,23 @@ data class GooseState(
     val segments: MutableList<GooseSegment> = mutableListOf(),
 ) {
     val totalHp: Float
-        get() = segments.sumOf { it.hp.coerceAtLeast(0f).toDouble() }.toFloat()
+        get() {
+            var sum = 0f
+            for (i in 0 until segments.size) {
+                val hp = segments[i].hp
+                if (hp > 0f) sum += hp
+            }
+            return sum
+        }
 
     val maxTotalHp: Float
-        get() = segments.sumOf { it.maxHp.toDouble() }.toFloat().coerceAtLeast(1f)
+        get() {
+            var sum = 0f
+            for (i in 0 until segments.size) {
+                sum += segments[i].maxHp
+            }
+            return sum.coerceAtLeast(1f)
+        }
 }
 
 data class BossPart(
@@ -310,10 +345,23 @@ data class BossState(
     val parts: MutableList<BossPart> = mutableListOf(),
 ) {
     val totalHp: Float
-        get() = parts.sumOf { it.hp.coerceAtLeast(0f).toDouble() }.toFloat()
+        get() {
+            var sum = 0f
+            for (i in 0 until parts.size) {
+                val hp = parts[i].hp
+                if (hp > 0f) sum += hp
+            }
+            return sum
+        }
 
     val maxTotalHp: Float
-        get() = parts.sumOf { it.maxHp.toDouble() }.toFloat().coerceAtLeast(1f)
+        get() {
+            var sum = 0f
+            for (i in 0 until parts.size) {
+                sum += parts[i].maxHp
+            }
+            return sum.coerceAtLeast(1f)
+        }
 }
 
 data class OrangePodEntity(
