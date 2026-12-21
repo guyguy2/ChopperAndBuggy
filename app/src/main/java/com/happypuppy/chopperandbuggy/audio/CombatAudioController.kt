@@ -12,12 +12,28 @@ import com.happypuppy.chopperandbuggy.sim.SoundCue
 import java.util.EnumMap
 
 /**
+ * Pure-Kotlin haptic coalescer preventing shorter pulses from canceling longer active vibrations.
+ */
+class HapticCoalescer {
+    private var activeUntilMs: Long = 0L
+
+    fun consider(nowMs: Long, durationMs: Int): Int {
+        val clamped = durationMs.coerceIn(10, 120)
+        val candidateEnd = nowMs + clamped
+        if (candidateEnd <= activeUntilMs) return 0
+        activeUntilMs = candidateEnd
+        return clamped
+    }
+}
+
+/**
  * Cooldown-throttled SFX pool (22 WAVs), rotor_loop.wav lifecycle management,
  * 3-mode music controller (Full Arcade / Amiga Classic / Off), haptics, and trauma shake.
  */
 class CombatAudioController {
     private val sounds = EnumMap<SoundCue, Sound>(SoundCue::class.java)
     private val lastPlayedMs = EnumMap<SoundCue, Long>(SoundCue::class.java)
+    private val hapticCoalescer = HapticCoalescer()
 
     private val titleMusic: Music = loadMusic("music/title_theme.wav", looping = true)
     private val combatMusic: Music = loadMusic("music/combat_theme.wav", looping = true)
@@ -88,6 +104,7 @@ class CombatAudioController {
         effectiveReducedMotion: Boolean,
         onSpawnSparks: (Float, Float) -> Unit,
     ) {
+        var maxHapticMs = 0
         for (i in 0 until events.size) {
             when (val ev = events[i]) {
                 is CombatEvent.PlaySfx -> playCue(ev.cue, settings)
@@ -97,12 +114,18 @@ class CombatAudioController {
                     }
                 }
                 is CombatEvent.Haptic -> {
-                    if (settings.hapticsEnabled) {
-                        Gdx.input.vibrate(ev.durationMs.coerceIn(10, 120))
+                    if (settings.hapticsEnabled && ev.durationMs > maxHapticMs) {
+                        maxHapticMs = ev.durationMs
                     }
                 }
                 is CombatEvent.ScorePopup -> onSpawnSparks(ev.x, ev.y)
                 else -> {}
+            }
+        }
+        if (maxHapticMs > 0) {
+            val triggerMs = hapticCoalescer.consider(TimeUtils.millis(), maxHapticMs)
+            if (triggerMs > 0) {
+                Gdx.input.vibrate(triggerMs)
             }
         }
     }

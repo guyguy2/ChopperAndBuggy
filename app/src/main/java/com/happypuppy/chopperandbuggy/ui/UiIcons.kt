@@ -505,12 +505,12 @@ object UiIcons {
         val h = 26f
         val x = rightX - w
         val y = cy - h * 0.5f
-        val trackColor = if (enabled) activeColor else GameUiPalette.BORDER_SUBTLE
+        val trackColor = if (enabled) activeColor else GameUiPalette.TOGGLE_OFF_TRACK
         GameUiPrimitives.drawRoundedRectFilled(shapes, x, y, w, h, h * 0.5f, trackColor)
 
         val thumbR = 9.5f
         val thumbCx = if (enabled) x + w - h * 0.5f else x + h * 0.5f
-        shapes.color = if (enabled) GameUiPalette.BG_CANVAS else GameUiPalette.TEXT_SECONDARY
+        shapes.color = if (enabled) GameUiPalette.BG_CANVAS else GameUiPalette.TEXT_PRIMARY
         shapes.circle(thumbCx, cy, thumbR, 18)
     }
 

@@ -19,7 +19,10 @@ import com.happypuppy.chopperandbuggy.sim.CombatEvent
 import com.happypuppy.chopperandbuggy.sim.GamePhase
 import com.happypuppy.chopperandbuggy.sim.MusicMode
 import com.happypuppy.chopperandbuggy.sim.PlayMode
+import com.happypuppy.chopperandbuggy.sim.SafeAreaBounds
+import com.happypuppy.chopperandbuggy.sim.SafeAreaInsets
 import com.happypuppy.chopperandbuggy.sim.SoundCue
+import com.happypuppy.chopperandbuggy.sim.UiControlSpecs
 import com.happypuppy.chopperandbuggy.sim.VehicleType
 import com.happypuppy.chopperandbuggy.ui.AppBuildInfo
 import com.happypuppy.chopperandbuggy.ui.CombatHudAndModals
@@ -36,6 +39,7 @@ class ChopperAndBuggyGdxGame(
     private val buildInfo: AppBuildInfo,
     private val onRateApp: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
+    private val onReadSafeAreaInsets: (SafeAreaInsets) -> Unit = {},
 ) : ApplicationAdapter() {
     private lateinit var viewport: ExtendViewport
     private lateinit var batch: SpriteBatch
@@ -52,6 +56,8 @@ class ChopperAndBuggyGdxGame(
     private lateinit var splash: StartupSplashController
 
     private val eventScratch = ArrayList<CombatEvent>(16)
+    private val safeAreaInsetsScratch = SafeAreaInsets()
+    private val safeAreaBoundsScratch = SafeAreaBounds()
     private val onSpawnSparks: (Float, Float) -> Unit = { sx, sy ->
         renderer.spawnBurstSparks(sx, sy, 8)
     }
@@ -120,11 +126,21 @@ class ChopperAndBuggyGdxGame(
                 engine.sim.phase == GamePhase.PAUSED -> {
                     engine.resume()
                 }
+                engine.sim.phase == GamePhase.STAGE_CLEAR -> {
+                    persistScoreIfHigher()
+                    audio.stopRotorLoop()
+                    engine.returnToReady()
+                    lastScoreRecorded = 0
+                    scorePersistenceInvalidated = false
+                }
                 engine.sim.phase == GamePhase.GAME_OVER -> {
                     persistScoreIfHigher()
                     engine.returnToReady()
                     lastScoreRecorded = 0
                     scorePersistenceInvalidated = false
+                }
+                engine.sim.phase == GamePhase.READY -> {
+                    Gdx.app.exit()
                 }
             }
         }
@@ -192,6 +208,7 @@ class ChopperAndBuggyGdxGame(
                     onToggleReducedMotion = {
                         repository.updateSettings { it.copy(reducedMotion = !it.reducedMotion) }
                     },
+                    systemReducedMotion = buildInfo.systemReducedMotionProvider(),
                     onResetScores = {
                         repository.resetHighScores()
                         lastScoreRecorded = engine.sim.score
@@ -226,7 +243,19 @@ class ChopperAndBuggyGdxGame(
         val rightX = leftX + worldW
         val topY = bottomY + worldH
 
-        inputController.updateLayout(leftX, rightX, bottomY, topY)
+        onReadSafeAreaInsets(safeAreaInsetsScratch)
+        val safeBounds = UiControlSpecs.computeSafeAreaBounds(
+            leftX = leftX,
+            bottomY = bottomY,
+            worldW = worldW,
+            worldH = worldH,
+            screenW = viewport.screenWidth.toFloat(),
+            screenH = viewport.screenHeight.toFloat(),
+            insets = safeAreaInsetsScratch,
+            out = safeAreaBoundsScratch,
+        )
+
+        inputController.updateLayout(safeBounds.leftX, safeBounds.rightX, safeBounds.bottomY, safeBounds.topY)
 
         if (!splash.isActive && hudModals.subModal == SubModal.NONE && engine.sim.phase == GamePhase.PLAYING) {
             val inputFrame = inputController.sampleInput(settings.autoFire)
@@ -317,6 +346,9 @@ class ChopperAndBuggyGdxGame(
             modalPressActive = inputController.modalPressActive,
             modalPressX = inputController.modalPressX,
             modalPressY = inputController.modalPressY,
+            safeLeft = safeBounds.leftX,
+            safeRight = safeBounds.rightX,
+            safeTop = safeBounds.topY,
         )
 
         if (!firstFrameSignaled) {
@@ -332,6 +364,7 @@ class ChopperAndBuggyGdxGame(
     override fun pause() {
         persistScoreIfHigher()
         inputController.resetActiveTouches()
+        inputController.resetKeyboardState()
         audio.stopAllLoopsAndMusic()
         if (engine.sim.phase == GamePhase.PLAYING) {
             engine.pause()

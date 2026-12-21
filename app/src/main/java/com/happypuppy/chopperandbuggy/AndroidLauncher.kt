@@ -14,6 +14,7 @@ import android.view.WindowInsetsController
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
+import com.happypuppy.chopperandbuggy.sim.SafeAreaInsets
 import com.happypuppy.chopperandbuggy.ui.AppBuildInfo
 
 class AndroidLauncher : AndroidApplication() {
@@ -23,6 +24,18 @@ class AndroidLauncher : AndroidApplication() {
     @Volatile
     private var cachedSystemReducedMotion: Boolean = false
 
+    @Volatile
+    private var cutoutLeftPx: Int = 0
+
+    @Volatile
+    private var cutoutTopPx: Int = 0
+
+    @Volatile
+    private var cutoutRightPx: Int = 0
+
+    @Volatile
+    private var cutoutBottomPx: Int = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         val splashStartMs = SystemClock.uptimeMillis()
@@ -31,20 +44,29 @@ class AndroidLauncher : AndroidApplication() {
         }
         super.onCreate(savedInstanceState)
         cachedSystemReducedMotion = readSystemReducedMotion()
-        configureEdgeToEdgeSystemBars()
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false
             useCompass = false
-            useImmersiveMode = true
+            useImmersiveMode = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
         }
         initialize(
             ChopperAndBuggyGdxGame(
                 buildInfo = readBuildInfo(),
                 onRateApp = { openPlayStore() },
                 onFirstFrameRendered = { firstFrameRendered = true },
+                onReadSafeAreaInsets = { out: SafeAreaInsets ->
+                    out.set(
+                        leftPx = cutoutLeftPx.toFloat(),
+                        topPx = cutoutTopPx.toFloat(),
+                        rightPx = cutoutRightPx.toFloat(),
+                        bottomPx = cutoutBottomPx.toFloat(),
+                    )
+                },
             ),
             config,
         )
+        attachDisplayCutoutListener()
+        configureEdgeToEdgeSystemBars()
     }
 
     override fun onResume() {
@@ -59,9 +81,32 @@ class AndroidLauncher : AndroidApplication() {
         }
     }
 
+    private fun attachDisplayCutoutListener() {
+        window.decorView.setOnApplyWindowInsetsListener { _, insets ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val cutout = insets.getInsets(WindowInsets.Type.displayCutout())
+                cutoutLeftPx = cutout.left
+                cutoutTopPx = cutout.top
+                cutoutRightPx = cutout.right
+                cutoutBottomPx = cutout.bottom
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val cutout = insets.displayCutout
+                cutoutLeftPx = cutout?.safeInsetLeft ?: 0
+                cutoutTopPx = cutout?.safeInsetTop ?: 0
+                cutoutRightPx = cutout?.safeInsetRight ?: 0
+                cutoutBottomPx = cutout?.safeInsetBottom ?: 0
+            }
+            insets
+        }
+        window.decorView.requestApplyInsets()
+    }
+
     private fun configureEdgeToEdgeSystemBars() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
             window.setDecorFitsSystemWindows(false)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             window.insetsController?.apply {
                 setSystemBarsAppearance(
                     0,
@@ -86,6 +131,7 @@ class AndroidLauncher : AndroidApplication() {
 
     private fun openPlayStore() {
         runOnUiThread {
+            if (isFinishing || isDestroyed) return@runOnUiThread
             val marketIntent = Intent(
                 Intent.ACTION_VIEW,
                 Uri.parse("market://details?id=$packageName"),
@@ -95,18 +141,26 @@ class AndroidLauncher : AndroidApplication() {
             try {
                 startActivity(marketIntent)
             } catch (_: ActivityNotFoundException) {
-                val webIntent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName"),
-                ).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                try {
-                    startActivity(webIntent)
-                } catch (_: ActivityNotFoundException) {
-                    // No Play Store or browser installed; ignore safely.
-                }
+                openPlayStoreWebFallback()
+            } catch (_: SecurityException) {
+                openPlayStoreWebFallback()
             }
+        }
+    }
+
+    private fun openPlayStoreWebFallback() {
+        val webIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://play.google.com/store/apps/details?id=$packageName"),
+        ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            startActivity(webIntent)
+        } catch (_: ActivityNotFoundException) {
+            // No Play Store or browser installed; ignore safely.
+        } catch (_: SecurityException) {
+            // System blocked external intent; ignore safely.
         }
     }
 

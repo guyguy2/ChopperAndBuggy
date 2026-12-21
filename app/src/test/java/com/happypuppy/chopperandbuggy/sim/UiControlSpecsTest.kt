@@ -17,19 +17,128 @@ class UiControlSpecsTest {
     }
 
     @Test
-    fun allInteractiveIconButtonsMeetMinimum48UnitTouchTarget() {
+    fun allInteractiveTargetsMeetPhysical48dpTouchTargetAndCoverAllControls() {
         val targets = UiControlSpecs.allInteractiveTargets()
-        assertTrue("Expected at least 20 interactive icon targets", targets.size >= 20)
+        assertTrue("Expected at least 33 interactive targets (including vehicle cards, mode toggle, settings rows, and stick)", targets.size >= 33)
+        val expectedIds = setOf(
+            "touch_stick",
+            "title_heli_card",
+            "title_buggy_card",
+            "title_mode_toggle",
+            "settings_sfx",
+            "settings_music",
+            "settings_haptics",
+            "settings_auto_fire",
+            "settings_default_mode",
+            "settings_reduced_motion",
+        )
+        val actualIds = targets.map { it.id }.toSet()
+        for (id in expectedIds) {
+            assertTrue("Missing interactive target '$id' in UiControlSpecs.allInteractiveTargets()", id in actualIds)
+        }
+        // Pixel_10 landscape is ~411dp tall -> 540u maps to 411dp -> 1u ~= 0.761dp -> 48dp requires >= 64u
+        val minWorldFor48dp = 64f
+        assertTrue("MIN_TOUCH_TARGET must be >= 64u for physical 48dp on Pixel_10", UiControlSpecs.MIN_TOUCH_TARGET >= minWorldFor48dp)
         for (target in targets) {
             assertTrue(
-                "${target.id} width ${target.width} < ${UiControlSpecs.MIN_TOUCH_TARGET}",
-                target.width >= UiControlSpecs.MIN_TOUCH_TARGET,
+                "${target.id} hitWidth ${target.hitWidth} < $minWorldFor48dp",
+                target.hitWidth >= minWorldFor48dp,
             )
             assertTrue(
-                "${target.id} height ${target.height} < ${UiControlSpecs.MIN_TOUCH_TARGET}",
-                target.height >= UiControlSpecs.MIN_TOUCH_TARGET,
+                "${target.id} hitHeight ${target.hitHeight} < $minWorldFor48dp",
+                target.hitHeight >= minWorldFor48dp,
             )
         }
+    }
+
+    @Test
+    fun paddedFireAndSecondaryActionCirclesDoNotOverlap() {
+        val fireX = 960f - UiControlSpecs.TOUCH_FIRE_RIGHT_OFFSET
+        val fireY = UiControlSpecs.TOUCH_FIRE_BOTTOM_OFFSET
+        val secX = 960f - UiControlSpecs.TOUCH_SEC_RIGHT_OFFSET
+        val secY = UiControlSpecs.TOUCH_SEC_BOTTOM_OFFSET
+        val dx = fireX - secX
+        val dy = fireY - secY
+        val centerDist = kotlin.math.sqrt(dx * dx + dy * dy)
+        val fireHitR = UiControlSpecs.TOUCH_FIRE_RADIUS + UiControlSpecs.TOUCH_ACTION_HIT_PAD
+        val secHitR = UiControlSpecs.TOUCH_SECONDARY_RADIUS + UiControlSpecs.TOUCH_ACTION_HIT_PAD
+        assertTrue(
+            "Padded FIRE ($fireHitR) and JUMP/FOCUS ($secHitR) circles overlap (dist=$centerDist)",
+            centerDist > fireHitR + secHitR,
+        )
+    }
+
+    @Test
+    fun safeAreaInsetConversionOffsetsHudAndControlsInward() {
+        val rawLeft = -120f
+        val rawBottom = 0f
+        val worldW = 1200f
+        val worldH = 540f
+        val screenW = 2400f
+        val screenH = 1080f
+        val cutout = SafeAreaInsets(leftPx = 120f, topPx = 40f, rightPx = 80f, bottomPx = 20f)
+        val bounds = UiControlSpecs.computeSafeAreaBounds(
+            leftX = rawLeft,
+            bottomY = rawBottom,
+            worldW = worldW,
+            worldH = worldH,
+            screenW = screenW,
+            screenH = screenH,
+            insets = cutout,
+        )
+        assertEquals(-60f, bounds.leftX, 0.01f)
+        assertEquals(1040f, bounds.rightX, 0.01f)
+        assertEquals(10f, bounds.bottomY, 0.01f)
+        assertEquals(520f, bounds.topY, 0.01f)
+        assertTrue("Pause button must stay inside safe right edge", UiControlSpecs.pauseButtonX(bounds.rightX) + UiControlSpecs.HUD_PAUSE_W <= bounds.rightX)
+        assertTrue("Pause button must stay below safe top edge", UiControlSpecs.pauseButtonY(bounds.topY) + UiControlSpecs.HUD_PAUSE_H <= bounds.topY)
+    }
+
+    @Test
+    fun tacticalBriefingLinesFitWithinHowToPlayCardUsingArcadeFontMetrics() {
+        val fontFile = File(repoRoot, "app/src/main/assets/fonts/arcade_ui.fnt")
+        assertTrue("arcade_ui.fnt must exist", fontFile.exists())
+        val advanceMap = HashMap<Int, Int>()
+        val charLineRegex = Regex("""char id=(\d+)\s+.*xadvance=(-?\d+)""")
+        for (line in fontFile.readLines()) {
+            val match = charLineRegex.find(line) ?: continue
+            advanceMap[match.groupValues[1].toInt()] = match.groupValues[2].toInt()
+        }
+        val maxInnerWidth = UiControlSpecs.HOW_TO_CARD_W - UiControlSpecs.HOW_TO_CARD_PAD_X * 2f
+        val scale = UiControlSpecs.HOW_TO_TEXT_SCALE
+        for (briefing in UiControlSpecs.HOW_TO_BRIEFING_LINES) {
+            var width = 0f
+            for (ch in briefing) {
+                width += (advanceMap[ch.code] ?: 10) * scale
+            }
+            assertTrue(
+                "Tactical briefing line overflows card inner width ($width > $maxInnerWidth): $briefing",
+                width + 2f <= maxInnerWidth,
+            )
+        }
+    }
+
+    @Test
+    fun settingsTwoColumnRowsHaveNonOverlapping64uHitTargets() {
+        val cardH = UiControlSpecs.SETTINGS_CARD_H
+        val rowH = UiControlSpecs.SETTINGS_ROW_H
+        val pitch = UiControlSpecs.SETTINGS_ROW_PITCH
+        val padY = ((UiControlSpecs.MIN_TOUCH_TARGET - rowH) * 0.5f).coerceAtLeast(0f)
+        assertTrue("Settings row hit height must be >= 64u", rowH + padY * 2f >= 64f)
+        assertTrue("Settings row pitch ($pitch) must exceed padded hit height (${rowH + padY * 2f})", pitch >= rowH + padY * 2f)
+        assertTrue("Settings card height ($cardH) must fit comfortably inside WORLD_H", cardH <= CombatConstants.WORLD_H - 40f)
+    }
+
+    @Test
+    fun hapticCoalescerPrefersLongestPulseAndBlocksShorterCancels() {
+        val coalescer = com.happypuppy.chopperandbuggy.audio.HapticCoalescer()
+        assertEquals(60, coalescer.consider(nowMs = 1000L, durationMs = 60))
+        // Shorter pulse while 60ms is still active is ignored
+        assertEquals(0, coalescer.consider(nowMs = 1010L, durationMs = 20))
+        // Longer pulse that extends beyond 1060ms is allowed
+        assertEquals(100, coalescer.consider(nowMs = 1020L, durationMs = 100))
+        // After end time (1120ms), a new short pulse is allowed
+        assertEquals(25, coalescer.consider(nowMs = 1130L, durationMs = 25))
     }
 
     @Test
@@ -151,5 +260,30 @@ class UiControlSpecsTest {
         val tabletPauseY = UiControlSpecs.pauseButtonY(tabletTopY)
         assertEquals(CombatConstants.HUD_HEIGHT, tabletTopY - tabletHudY, 0.001f)
         assertTrue("Tablet pause button must sit inside top HUD bar", tabletPauseY >= tabletHudY && tabletPauseY + UiControlSpecs.HUD_PAUSE_H <= tabletTopY)
+    }
+
+    @Test
+    fun backPressKeyboardResetPaletteAndReducedMotionGuardsHold() {
+        val gameSrc = File(repoRoot, "app/src/main/java/com/happypuppy/chopperandbuggy/ChopperAndBuggyGdxGame.kt").readText()
+        val inputSrc = File(repoRoot, "app/src/main/java/com/happypuppy/chopperandbuggy/input/CombatInputController.kt").readText()
+        val rendererSrc = File(repoRoot, "app/src/main/java/com/happypuppy/chopperandbuggy/render/CombatRenderer.kt").readText()
+        val hudSrc = File(repoRoot, "app/src/main/java/com/happypuppy/chopperandbuggy/ui/CombatHudAndModals.kt").readText()
+
+        // F22: Back on READY exits and STAGE_CLEAR returns cleanly
+        assertTrue("READY back press must exit app", gameSrc.contains("engine.sim.phase == GamePhase.READY") && gameSrc.contains("Gdx.app.exit()"))
+        assertTrue("STAGE_CLEAR back press must be handled", gameSrc.contains("engine.sim.phase == GamePhase.STAGE_CLEAR"))
+
+        // F24: No inline scratchColor RGB literals in virtual controls or renderer overlays
+        val inlineRgb = Regex("""scratchColor\.set\(\s*\d""")
+        assertFalse("CombatInputController must use GameUiPalette RGB components", inlineRgb.containsMatchIn(inputSrc))
+        assertFalse("CombatRenderer must use GameUiPalette RGB components", inlineRgb.containsMatchIn(rendererSrc))
+
+        // F25: System-locked Reduced Motion ignores taps; reducedMotion avoids respawn/shield strobes and rotation
+        assertTrue("Settings Reduced Motion row tap must guard on !systemReducedMotion", hudSrc.contains("!systemReducedMotion"))
+        assertTrue("CombatRenderer drawPlayer must accept reducedMotion", rendererSrc.contains("fun drawPlayer(batch: SpriteBatch, sim: CombatSimulation, reducedMotion: Boolean)"))
+
+        // F26: Keyboard flags cleared on pause()
+        assertTrue("CombatInputController must expose resetKeyboardState()", inputSrc.contains("fun resetKeyboardState()"))
+        assertTrue("ChopperAndBuggyGdxGame.pause() must call inputController.resetKeyboardState()", gameSrc.contains("inputController.resetKeyboardState()"))
     }
 }

@@ -86,10 +86,10 @@ class CombatInputController(
     fun updateLayout(leftX: Float, rightX: Float, bottomY: Float, topY: Float) {
         stickCenterX = leftX + 122f
         stickCenterY = bottomY + 118f
-        fireCenterX = rightX - 96f
-        fireCenterY = bottomY + 112f
-        secCenterX = rightX - 202f
-        secCenterY = bottomY + 94f
+        fireCenterX = rightX - UiControlSpecs.TOUCH_FIRE_RIGHT_OFFSET
+        fireCenterY = bottomY + UiControlSpecs.TOUCH_FIRE_BOTTOM_OFFSET
+        secCenterX = rightX - UiControlSpecs.TOUCH_SEC_RIGHT_OFFSET
+        secCenterY = bottomY + UiControlSpecs.TOUCH_SEC_BOTTOM_OFFSET
         pauseButtonRect.set(
             UiControlSpecs.pauseButtonX(rightX),
             UiControlSpecs.pauseButtonY(topY),
@@ -111,6 +111,16 @@ class CombatInputController(
         secondaryJustPressedQueued = false
         pauseTouchHeld = false
         modalPressActive = false
+    }
+
+    fun resetKeyboardState() {
+        keyLeft = false
+        keyRight = false
+        keyUp = false
+        keyDown = false
+        keyFire = false
+        keySecondary = false
+        secondaryJustPressedQueued = false
     }
 
     fun sampleInput(autoFire: Boolean): InputFrame {
@@ -158,19 +168,21 @@ class CombatInputController(
             return true
         }
 
-        if (pauseButtonRect.contains(wx, wy)) {
+        if (pauseButtonRect.containsPadded(wx, wy)) {
             pausePointerId = pointer
             pauseTouchHeld = true
             return true
         }
 
-        // Check right action buttons first (FIRE, then JUMP/FOCUS)
-        if (distSq(wx, wy, fireCenterX, fireCenterY) <= (fireRadius + 16f) * (fireRadius + 16f)) {
+        // Check right action buttons first (FIRE, then JUMP/FOCUS) with non-overlapping padded hit circles
+        val fireHitR = fireRadius + UiControlSpecs.TOUCH_ACTION_HIT_PAD
+        if (distSq(wx, wy, fireCenterX, fireCenterY) <= fireHitR * fireHitR) {
             firePointerId = pointer
             fireTouchHeld = true
             return true
         }
-        if (distSq(wx, wy, secCenterX, secCenterY) <= (secRadius + 16f) * (secRadius + 16f)) {
+        val secHitR = secRadius + UiControlSpecs.TOUCH_ACTION_HIT_PAD
+        if (distSq(wx, wy, secCenterX, secCenterY) <= secHitR * secHitR) {
             if (!secondaryTouchHeld) {
                 secondaryJustPressedQueued = true
             }
@@ -200,7 +212,7 @@ class CombatInputController(
             return true
         }
         if (pointer == pausePointerId) {
-            pauseTouchHeld = pauseButtonRect.contains(wx, wy)
+            pauseTouchHeld = pauseButtonRect.containsPadded(wx, wy)
             return true
         }
         if (!isGameplayControlsActive()) return true
@@ -226,7 +238,7 @@ class CombatInputController(
         }
         if (pointer == pausePointerId) {
             pausePointerId = -1
-            val trigger = pauseTouchHeld && pauseButtonRect.contains(wx, wy)
+            val trigger = pauseTouchHeld && pauseButtonRect.containsPadded(wx, wy)
             pauseTouchHeld = false
             if (trigger && isGameplayControlsActive()) {
                 onPauseRequested()
@@ -291,20 +303,35 @@ class CombatInputController(
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
         // Left Analog Stick Base + Directional Arrows + Knob
-        scratchColor.set(0.06f, 0.10f, 0.19f, 0.62f)
+        scratchColor.set(GameUiPalette.SURFACE_CARD.r, GameUiPalette.SURFACE_CARD.g, GameUiPalette.SURFACE_CARD.b, 0.62f)
         shapes.color = scratchColor
         shapes.circle(stickCenterX, stickCenterY, stickMaxRadius, 28)
 
-        scratchColor.set(0.13f, 0.83f, 0.93f, if (stickPointerId != -1) 0.34f else 0.22f)
+        scratchColor.set(
+            GameUiPalette.ACCENT_PRIMARY.r,
+            GameUiPalette.ACCENT_PRIMARY.g,
+            GameUiPalette.ACCENT_PRIMARY.b,
+            if (stickPointerId != -1) 0.34f else 0.22f,
+        )
         shapes.color = scratchColor
         shapes.circle(stickCenterX, stickCenterY, stickMaxRadius - 3f, 24)
 
-        scratchColor.set(0.97f, 0.98f, 0.99f, if (stickPointerId != -1) 0.55f else 0.32f)
+        scratchColor.set(
+            GameUiPalette.TEXT_PRIMARY.r,
+            GameUiPalette.TEXT_PRIMARY.g,
+            GameUiPalette.TEXT_PRIMARY.b,
+            if (stickPointerId != -1) 0.55f else 0.32f,
+        )
         UiIcons.drawStickCardinalArrows(shapes, stickCenterX, stickCenterY, stickMaxRadius, scratchColor)
 
         val knobX = stickCenterX + stickVecX * (stickMaxRadius * 0.72f)
         val knobY = stickCenterY + stickVecY * (stickMaxRadius * 0.72f)
-        scratchColor.set(0.13f, 0.83f, 0.93f, if (stickPointerId != -1) 0.92f else 0.68f)
+        scratchColor.set(
+            GameUiPalette.ACCENT_PRIMARY.r,
+            GameUiPalette.ACCENT_PRIMARY.g,
+            GameUiPalette.ACCENT_PRIMARY.b,
+            if (stickPointerId != -1) 0.92f else 0.68f,
+        )
         shapes.color = scratchColor
         shapes.circle(knobX, knobY, 24f, 20)
 
@@ -327,7 +354,12 @@ class CombatInputController(
         shapes.color = scratchColor
         shapes.circle(secCenterX, secCenterY, secRadius + if (secPressed) 3.0f else 1.5f, 26)
         // Dark translucent disc backing for high-contrast vector icon readability
-        scratchColor.set(0.07f, 0.11f, 0.20f, if (secPressed) 0.78f else 0.68f)
+        scratchColor.set(
+            GameUiPalette.SURFACE_HUD.r,
+            GameUiPalette.SURFACE_HUD.g,
+            GameUiPalette.SURFACE_HUD.b,
+            if (secPressed) 0.78f else 0.68f,
+        )
         shapes.color = scratchColor
         shapes.circle(secCenterX, secCenterY, secRadius - 1.5f, 24)
         // Accent tint fill
@@ -368,7 +400,7 @@ class CombatInputController(
         shapes.color = scratchColor
         shapes.circle(fireCenterX, fireCenterY, fireRadius + if (firePressed) 2.5f else 1.5f, 28)
         // Dark backing + warm amber fill
-        scratchColor.set(0.08f, 0.10f, 0.18f, 0.72f)
+        scratchColor.set(GameUiPalette.SURFACE_HUD.r, GameUiPalette.SURFACE_HUD.g, GameUiPalette.SURFACE_HUD.b, 0.72f)
         shapes.color = scratchColor
         shapes.circle(fireCenterX, fireCenterY, fireRadius - 2.0f, 26)
         scratchColor.set(

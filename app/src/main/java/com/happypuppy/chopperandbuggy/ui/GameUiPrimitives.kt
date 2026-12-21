@@ -7,11 +7,12 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.happypuppy.chopperandbuggy.sim.UiControlSpecs
 
 /**
  * HappyPuppyApps Option A dark-first UI primitives for libGDX (Y-up world coords).
  * Handles OpenGL alpha-blend restoration after SpriteBatch passes and provides
- * consistent HUD bars, modal cards, and >= 48-unit touch-target buttons.
+ * consistent HUD bars, modal cards, and >= 48dp (64u) touch-target buttons.
  */
 object GameUiPalette {
     val BG_CANVAS: Color = Color.valueOf("0B1020")
@@ -20,6 +21,7 @@ object GameUiPalette {
     val SURFACE_ELEVATED: Color = Color.valueOf("18223D")
     val SURFACE_ELEVATED_PRESSED: Color = Color.valueOf("24345C")
     val BORDER_SUBTLE: Color = Color.valueOf("2B3A5C")
+    val TOGGLE_OFF_TRACK: Color = Color.valueOf("64748B")
     val SCRIM_MODAL: Color = Color(0.027f, 0.043f, 0.086f, 0.72f)
 
     val TEXT_PRIMARY: Color = Color.valueOf("F8FAFC")
@@ -49,6 +51,12 @@ data class HitRect(
 
     fun contains(px: Float, py: Float): Boolean =
         px >= x && px <= x + w && py >= y && py <= y + h
+
+    fun containsPadded(px: Float, py: Float, minSize: Float = UiControlSpecs.MIN_TOUCH_TARGET): Boolean {
+        val padX = ((minSize - w) * 0.5f).coerceAtLeast(0f)
+        val padY = ((minSize - h) * 0.5f).coerceAtLeast(0f)
+        return px >= x - padX && px <= x + w + padX && py >= y - padY && py <= y + h + padY
+    }
 }
 
 object GameUiPrimitives {

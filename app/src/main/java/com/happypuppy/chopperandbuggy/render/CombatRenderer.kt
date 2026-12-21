@@ -90,7 +90,7 @@ class CombatRenderer(
         val overscan = ParallaxRenderer.SHAKE_OVERSCAN
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        scratchColor.set(0.03f, 0.05f, 0.11f, 0.36f)
+        scratchColor.set(GameUiPalette.SCRIM_MODAL.r, GameUiPalette.SCRIM_MODAL.g, GameUiPalette.SCRIM_MODAL.b, 0.36f)
         shapes.color = scratchColor
         shapes.rect(leftX - overscan, CombatConstants.GROUND_Y, worldW + overscan * 2f, 24f)
         shapes.end()
@@ -105,7 +105,7 @@ class CombatRenderer(
         drawBoss(batch, sim)
         drawPickups(batch, sim)
         drawWingman(batch, sim)
-        drawPlayer(batch, sim)
+        drawPlayer(batch, sim, reducedMotion)
         drawProjectiles(batch, sim)
         drawExplosions(batch, sim)
         drawScorePopups(batch, sim)
@@ -248,11 +248,17 @@ class CombatRenderer(
         batch.setColor(1f, 1f, 1f, 1f)
     }
 
-    private fun drawPlayer(batch: SpriteBatch, sim: CombatSimulation) {
+    private fun drawPlayer(batch: SpriteBatch, sim: CombatSimulation, reducedMotion: Boolean) {
         val p = sim.player
-        // Blink during respawn invulnerability
-        if (p.respawnInvulnTimer > 0f && ((p.animClock * 18f).toInt() % 2) == 0) {
-            batch.setColor(1f, 1f, 1f, 0.42f)
+        // Steady translucency under reducedMotion; blink during respawn invulnerability otherwise
+        if (p.respawnInvulnTimer > 0f) {
+            if (reducedMotion) {
+                batch.setColor(1f, 1f, 1f, 0.62f)
+            } else if (((p.animClock * 18f).toInt() % 2) == 0) {
+                batch.setColor(1f, 1f, 1f, 0.42f)
+            } else {
+                batch.setColor(1f, 1f, 1f, 1f)
+            }
         } else {
             batch.setColor(1f, 1f, 1f, 1f)
         }
@@ -267,12 +273,18 @@ class CombatRenderer(
             drawCentered(batch, sprites.buggyTurret, p.x - 2f, p.y + 38f, 34f, p.turretAngleDeg)
         }
 
-        // Active Energy Shield bubble
+        // Active Energy Shield bubble (steady non-rotating visual under reducedMotion)
         if (p.shieldTimer > 0f) {
-            val showShield = p.shieldTimer > 2.0f || ((p.animClock * 14f).toInt() % 2) == 0
-            if (showShield) {
-                batch.setColor(0.8f, 1f, 1f, 0.78f)
-                drawCentered(batch, sprites.shieldBubble, p.x, p.centerY, 88f, (p.animClock * 35f) % 360f)
+            if (reducedMotion) {
+                val alpha = if (p.shieldTimer > 2.0f) 0.78f else 0.52f
+                batch.setColor(GameUiPalette.ACCENT_PRIMARY_PRESSED.r, GameUiPalette.ACCENT_PRIMARY_PRESSED.g, GameUiPalette.ACCENT_PRIMARY_PRESSED.b, alpha)
+                drawCentered(batch, sprites.shieldBubble, p.x, p.centerY, 88f, 0f)
+            } else {
+                val showShield = p.shieldTimer > 2.0f || ((p.animClock * 14f).toInt() % 2) == 0
+                if (showShield) {
+                    batch.setColor(GameUiPalette.ACCENT_PRIMARY_PRESSED.r, GameUiPalette.ACCENT_PRIMARY_PRESSED.g, GameUiPalette.ACCENT_PRIMARY_PRESSED.b, 0.78f)
+                    drawCentered(batch, sprites.shieldBubble, p.x, p.centerY, 88f, (p.animClock * 35f) % 360f)
+                }
             }
         }
         batch.setColor(1f, 1f, 1f, 1f)
@@ -392,7 +404,7 @@ class CombatRenderer(
             val overscan = ParallaxRenderer.SHAKE_OVERSCAN
             val maxAlpha = if (reducedMotion) 0.15f else 0.45f
             val a = (sim.shrapnelFlashTimer / 0.28f).coerceIn(0f, 1f) * maxAlpha
-            scratchColor.set(0.7f, 0.96f, 1f, a)
+            scratchColor.set(GameUiPalette.ACCENT_PRIMARY_PRESSED.r, GameUiPalette.ACCENT_PRIMARY_PRESSED.g, GameUiPalette.ACCENT_PRIMARY_PRESSED.b, a)
             shapes.color = scratchColor
             shapes.rect(leftX - overscan, bottomY - overscan, worldW + overscan * 2f, worldH + overscan * 2f)
         }

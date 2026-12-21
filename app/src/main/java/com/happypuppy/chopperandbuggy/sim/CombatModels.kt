@@ -482,16 +482,20 @@ object UiThemeTokens {
     const val SURFACE_HUD_HEX = 0x11182C
     const val SURFACE_CARD_HEX = 0x11182C
     const val SURFACE_ELEVATED_HEX = 0x18223D
+    const val SURFACE_ELEVATED_PRESSED_HEX = 0x24345C
     const val BORDER_SUBTLE_HEX = 0x2B3A5C
+    const val TOGGLE_OFF_TRACK_HEX = 0x64748B
     const val SCRIM_MODAL_HEX = 0x070B16
 
     const val TEXT_PRIMARY_HEX = 0xF8FAFC
     const val TEXT_SECONDARY_HEX = 0x94A3B8
 
     const val ACCENT_PRIMARY_HEX = 0x22D3EE
+    const val ACCENT_PRIMARY_PRESSED_HEX = 0x67E8F9
     const val ACCENT_WARN_HEX = 0xF59E0B
     const val ACCENT_DANGER_HEX = 0xFB7185
     const val ACCENT_SUCCESS_HEX = 0x34D399
+    const val ACCENT_SUCCESS_PRESSED_HEX = 0x6EE7B7
 
     fun relativeLuminance(rgbHex: Int): Double {
         val r = linearize(((rgbHex ushr 16) and 0xFF) / 255.0)

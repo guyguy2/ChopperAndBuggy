@@ -68,4 +68,54 @@ class R8AndEdgeToEdgeGuardTest {
             !stylesV35Xml.contains("android:navigationBarColor"),
         )
     }
+
+    @Test
+    fun manifestDeclaresGameCategoryAndSmallestScreenSize() {
+        val manifestXml = File(resolveAppDir(), "src/main/AndroidManifest.xml").readText()
+        assertTrue(
+            "AndroidManifest.xml <application> must declare android:appCategory=\"game\" for Android 16 large screens",
+            manifestXml.contains("android:appCategory=\"game\""),
+        )
+        assertTrue(
+            "AndroidLauncher android:configChanges must include smallestScreenSize",
+            Regex("""android:configChanges="[^"]*smallestScreenSize[^"]*"""").containsMatchIn(manifestXml),
+        )
+    }
+
+    @Test
+    fun androidLauncherFollowsApi35EdgeToEdgeAndPlayStoreGuards() {
+        val launcherSrc = File(
+            resolveAppDir(),
+            "src/main/java/com/happypuppy/chopperandbuggy/AndroidLauncher.kt",
+        ).readText()
+
+        assertTrue(
+            "setDecorFitsSystemWindows(false) must be restricted to API 30-34",
+            launcherSrc.contains("UPSIDE_DOWN_CAKE") &&
+                launcherSrc.contains("setDecorFitsSystemWindows(false)"),
+        )
+        assertTrue(
+            "useImmersiveMode must only be enabled below API 30",
+            launcherSrc.contains("useImmersiveMode = Build.VERSION.SDK_INT < Build.VERSION_CODES.R"),
+        )
+        val initIdx = launcherSrc.indexOf("initialize(")
+        val configIdx = launcherSrc.indexOf("configureEdgeToEdgeSystemBars()")
+        assertTrue(
+            "configureEdgeToEdgeSystemBars() must be invoked after initialize(...)",
+            initIdx in 0 until configIdx,
+        )
+        assertTrue(
+            "AndroidLauncher must attach an OnApplyWindowInsetsListener for display cutout insets",
+            launcherSrc.contains("setOnApplyWindowInsetsListener") &&
+                launcherSrc.contains("displayCutout"),
+        )
+        assertTrue(
+            "openPlayStore must guard against finishing/destroyed Activity",
+            launcherSrc.contains("if (isFinishing || isDestroyed) return@runOnUiThread"),
+        )
+        assertTrue(
+            "openPlayStore must catch SecurityException on startActivity calls",
+            Regex("""catch \(_: SecurityException\)""").findAll(launcherSrc).count() >= 2,
+        )
+    }
 }

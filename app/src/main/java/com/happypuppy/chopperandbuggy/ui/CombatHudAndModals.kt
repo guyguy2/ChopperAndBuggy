@@ -112,13 +112,16 @@ class CombatHudAndModals(
         modalPressActive: Boolean = false,
         modalPressX: Float = 0f,
         modalPressY: Float = 0f,
+        safeLeft: Float = leftX,
+        safeRight: Float = leftX + worldW,
+        safeTop: Float = bottomY + worldH,
     ) {
         val centerX = leftX + worldW * 0.5f
         val topY = bottomY + worldH
 
         // 1. Gameplay Top HUD Bar (shown during PLAYING / PAUSED / STAGE_CLEAR / GAME_OVER)
         if (hud.phase != GamePhase.INTRO && hud.phase != GamePhase.READY) {
-            renderTopHud(batch, shapes, hud, pauseBtnRect, pausePressed, leftX, topY, worldW)
+            renderTopHud(batch, shapes, hud, pauseBtnRect, pausePressed, leftX, topY, worldW, safeLeft, safeTop)
         }
 
         // 2. Active modal overlays (or SubModal over READY / PAUSED)
@@ -151,9 +154,11 @@ class CombatHudAndModals(
         leftX: Float,
         topY: Float,
         worldW: Float,
+        safeLeft: Float,
+        safeTop: Float,
     ) {
-        val hudY = UiControlSpecs.hudBarBottomY(topY)
-        val hudH = CombatConstants.HUD_HEIGHT
+        val hudY = UiControlSpecs.hudBarBottomY(safeTop)
+        val hudH = topY - hudY
         val overscan = ParallaxRenderer.SHAKE_OVERSCAN
 
         GameUiPrimitives.enableAlphaBlend()
@@ -164,15 +169,15 @@ class CombatHudAndModals(
         shapes.rect(leftX - overscan, hudY, worldW + overscan * 2f, 2f)
 
         // Weapon tier chip with bolt glyph
-        val wepX = leftX + UiControlSpecs.HUD_WEAPON_CHIP_X_OFFSET
+        val wepX = safeLeft + UiControlSpecs.HUD_WEAPON_CHIP_X_OFFSET
         GameUiPrimitives.drawRoundedRectFilled(shapes, wepX, hudY + 12f, 64f, 28f, 8f, GameUiPalette.SURFACE_ELEVATED)
         UiIcons.drawWeaponBoltIcon(shapes, wepX + 16f, hudY + 26f, GameUiPalette.ACCENT_WARN, 0.95f)
 
         // Shield countdown bar with shield crest glyph when active
         if (hud.shieldTimer > 0f) {
             val ratio = (hud.shieldTimer / CombatConstants.SHIELD_DURATION_SEC).coerceIn(0f, 1f)
-            val shieldIconX = leftX + UiControlSpecs.HUD_SHIELD_ICON_X_OFFSET
-            val shieldBarX = leftX + UiControlSpecs.HUD_SHIELD_BAR_X_OFFSET
+            val shieldIconX = safeLeft + UiControlSpecs.HUD_SHIELD_ICON_X_OFFSET
+            val shieldBarX = safeLeft + UiControlSpecs.HUD_SHIELD_BAR_X_OFFSET
             val shieldBarW = UiControlSpecs.HUD_SHIELD_BAR_W
             UiIcons.drawShieldIcon(shapes, shieldIconX, hudY + 26f, GameUiPalette.ACCENT_PRIMARY, 1.0f)
             GameUiPrimitives.drawRoundedRectFilled(shapes, shieldBarX, hudY + 19f, shieldBarW, 14f, 6f, GameUiPalette.SURFACE_ELEVATED)
@@ -180,8 +185,8 @@ class CombatHudAndModals(
         }
 
         // Boss or Goose HP bar in center-right HUD with alert triangle glyph
-        val alertBarX = leftX + UiControlSpecs.HUD_ALERT_BAR_X_OFFSET
-        val alertIconX = leftX + UiControlSpecs.HUD_ALERT_ICON_X_OFFSET
+        val alertBarX = safeLeft + UiControlSpecs.HUD_ALERT_BAR_X_OFFSET
+        val alertIconX = safeLeft + UiControlSpecs.HUD_ALERT_ICON_X_OFFSET
         if (hud.bossActive || hud.gooseActive) {
             val ratio = if (hud.bossActive) hud.bossHpRatio else hud.gooseHpRatio
             val alertColor = if (hud.bossActive) GameUiPalette.ACCENT_DANGER else GameUiPalette.ACCENT_WARN
@@ -234,9 +239,9 @@ class CombatHudAndModals(
         batch.begin()
         val font = sprites.uiFont
         val rowY = hudY + 28f
-        GameUiPrimitives.drawLeftText(batch, font, layout, cachedScoreText, leftX + 16f, rowY, 0.50f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, cachedHighScoreText, leftX + 142f, rowY, 0.46f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, cachedStageText, leftX + 260f, rowY, 0.48f, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedScoreText, safeLeft + 16f, rowY, 0.50f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedHighScoreText, safeLeft + 142f, rowY, 0.46f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cachedStageText, safeLeft + 260f, rowY, 0.48f, GameUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawLeftText(batch, font, layout, cachedWeaponLevelText, wepX + 28f, rowY, 0.48f, GameUiPalette.ACCENT_WARN)
 
         if (hud.gooseWarning) {
@@ -321,16 +326,21 @@ class CombatHudAndModals(
         pressX: Float,
         pressY: Float,
     ) {
-        val cardW = 760f
+        val cardW = UiControlSpecs.TITLE_CARD_W
         val cardH = 426f
         cardRect.set(centerX - cardW * 0.5f, bottomY + (worldH - cardH) * 0.5f, cardW, cardH)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect)
 
-        val colW = 340f
+        val colW = UiControlSpecs.TITLE_VEHICLE_CARD_W
         val cardTop = cardRect.y + cardRect.h
-        heliCardRect.set(centerX - colW - 14f, cardTop - 252f, colW, 166f)
-        buggyCardRect.set(centerX + 14f, cardTop - 252f, colW, 166f)
-        modeToggleRect.set(centerX - 134f, cardTop - 318f, 268f, 48f)
+        heliCardRect.set(centerX - colW - 14f, cardTop - 252f, colW, UiControlSpecs.TITLE_VEHICLE_CARD_H)
+        buggyCardRect.set(centerX + 14f, cardTop - 252f, colW, UiControlSpecs.TITLE_VEHICLE_CARD_H)
+        modeToggleRect.set(
+            centerX - UiControlSpecs.TITLE_MODE_TOGGLE_W * 0.5f,
+            cardTop - 318f,
+            UiControlSpecs.TITLE_MODE_TOGGLE_W,
+            UiControlSpecs.TITLE_MODE_TOGGLE_H,
+        )
 
         // Unified icon-only action bar: [ ? ]  [   PLAY   ]  [ GEAR ]
         val actionY = cardTop - 392f
@@ -411,7 +421,8 @@ class CombatHudAndModals(
         pressX: Float,
         pressY: Float,
     ) {
-        cardRect.set(centerX - 310f, bottomY + 56f, 620f, 412f)
+        val cardW = UiControlSpecs.HOW_TO_CARD_W
+        cardRect.set(centerX - cardW * 0.5f, bottomY + 56f, cardW, 412f)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect)
         val closeW = UiControlSpecs.HOW_TO_CLOSE_W
         val closeH = UiControlSpecs.HOW_TO_CLOSE_H
@@ -429,13 +440,26 @@ class CombatHudAndModals(
         val top = cardRect.y + cardRect.h
         GameUiPrimitives.drawCenteredText(batch, font, layout, "TACTICAL BRIEFING", centerX, top - 36f, 0.68f, GameUiPalette.ACCENT_PRIMARY)
 
-        val lx = cardRect.x + 28f
-        GameUiPrimitives.drawLeftText(batch, font, layout, "WASP-9 HELI: 8-way flight + down cannon. Toggle FOCUS for tight stream.", lx, top - 92f, 0.39f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "DUSTER-4 BUGGY: Variable JUMP over mines. Fires straight forward + 45-deg roof turret.", lx, top - 134f, 0.39f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "ORANGE PODS -> SHIELD ORB: Touch orb for 8s Shield, OR shoot 4x for 2x Shrapnel Nuke!", lx, top - 178f, 0.39f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "CLAMSHELL AA: Deflects shots when closed. Wait for open cupola.", lx, top - 222f, 0.39f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "THE GOOSE: Assembles from 3 parts every 30 kills. Drops WEAPON CORE (LVL 1-3).", lx, top - 266f, 0.39f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawLeftText(batch, font, layout, "GOLD SQUADRONS: Destroy all 4 gold copters for +1,000 bonus.", lx, top - 310f, 0.39f, GameUiPalette.TEXT_SECONDARY)
+        val lx = cardRect.x + UiControlSpecs.HOW_TO_CARD_PAD_X
+        val lines = UiControlSpecs.HOW_TO_BRIEFING_LINES
+        val scale = UiControlSpecs.HOW_TO_TEXT_SCALE
+        for (i in 0 until lines.size) {
+            val lineColor = when (i) {
+                2 -> GameUiPalette.ACCENT_WARN
+                4 -> GameUiPalette.ACCENT_SUCCESS
+                3, 5 -> GameUiPalette.TEXT_SECONDARY
+                else -> GameUiPalette.TEXT_PRIMARY
+            }
+            val lineY = when (i) {
+                0 -> top - 92f
+                1 -> top - 134f
+                2 -> top - 178f
+                3 -> top - 222f
+                4 -> top - 266f
+                else -> top - 310f
+            }
+            GameUiPrimitives.drawLeftText(batch, font, layout, lines[i], lx, lineY, scale, lineColor)
+        }
         font.data.setScale(1f)
         batch.end()
     }
@@ -597,24 +621,31 @@ class CombatHudAndModals(
         pressX: Float,
         pressY: Float,
     ) {
-        val cardW = 640f
-        val cardH = 472f
+        val cardW = UiControlSpecs.SETTINGS_CARD_W
+        val cardH = UiControlSpecs.SETTINGS_CARD_H
         cardRect.set(centerX - cardW * 0.5f, bottomY + (worldH - cardH) * 0.5f, cardW, cardH)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect)
 
+        // Two-column grid so every row keeps a non-overlapping >= 64u (48dp on Pixel_10) hit target
         val top = cardRect.y + cardRect.h
-        val rowW = 580f
-        val rowX = centerX - rowW * 0.5f
+        val rowW = UiControlSpecs.SETTINGS_ROW_W
         val rowH = UiControlSpecs.SETTINGS_ROW_H
-        sfxRowRect.set(rowX, top - 108f, rowW, rowH)
-        musicRowRect.set(rowX, top - 160f, rowW, rowH)
-        hapticsRowRect.set(rowX, top - 212f, rowW, rowH)
-        autoFireRowRect.set(rowX, top - 268f, rowW, rowH)
-        defaultModeRowRect.set(rowX, top - 320f, rowW, rowH)
-        reducedMotionRowRect.set(rowX, top - 372f, rowW, rowH)
+        val pitch = UiControlSpecs.SETTINGS_ROW_PITCH
+        val colGap = UiControlSpecs.SETTINGS_COL_GAP
+        val leftColX = centerX - colGap * 0.5f - rowW
+        val rightColX = centerX + colGap * 0.5f
+        val r1Y = top - 122f
+        val r2Y = r1Y - pitch
+        val r3Y = r2Y - pitch
+        sfxRowRect.set(leftColX, r1Y, rowW, rowH)
+        musicRowRect.set(rightColX, r1Y, rowW, rowH)
+        hapticsRowRect.set(leftColX, r2Y, rowW, rowH)
+        autoFireRowRect.set(rightColX, r2Y, rowW, rowH)
+        defaultModeRowRect.set(leftColX, r3Y, rowW, rowH)
+        reducedMotionRowRect.set(rightColX, r3Y, rowW, rowH)
 
         // Centered icon-only footer buttons: [ TRASH ]  [ INFO ]  [ CHECK ]
-        val footerY = top - 440f
+        val footerY = top - 350f
         val footerH = UiControlSpecs.SETTINGS_FOOTER_H
         val resetW = UiControlSpecs.SETTINGS_RESET_W
         val aboutW = UiControlSpecs.SETTINGS_ABOUT_W
@@ -635,30 +666,30 @@ class CombatHudAndModals(
         // Setting rows with leading vector icons and visual pill toggles
         drawSettingRowCard(shapes, sfxRowRect, pressActive, pressX, pressY)
         UiIcons.drawSpeakerIcon(shapes, sfxRowRect.x + 26f, sfxRowRect.y + rowH * 0.5f, if (settings.soundEnabled) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY, !settings.soundEnabled, 1.0f)
-        UiIcons.drawToggleSwitch(shapes, sfxRowRect.x + rowW - 16f, sfxRowRect.y + rowH * 0.5f, settings.soundEnabled)
+        UiIcons.drawToggleSwitch(shapes, sfxRowRect.x + rowW - 14f, sfxRowRect.y + rowH * 0.5f, settings.soundEnabled)
 
         drawSettingRowCard(shapes, musicRowRect, pressActive, pressX, pressY)
         val musicOn = settings.musicMode != MusicMode.OFF
         UiIcons.drawMusicIcon(shapes, musicRowRect.x + 26f, musicRowRect.y + rowH * 0.5f, if (musicOn) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY, !musicOn, 1.0f)
         if (!musicOn) {
-            UiIcons.drawToggleSwitch(shapes, musicRowRect.x + rowW - 16f, musicRowRect.y + rowH * 0.5f, false)
+            UiIcons.drawToggleSwitch(shapes, musicRowRect.x + rowW - 14f, musicRowRect.y + rowH * 0.5f, false)
         }
 
         val hapBg = drawSettingRowCard(shapes, hapticsRowRect, pressActive, pressX, pressY)
         UiIcons.drawHapticsIcon(shapes, hapticsRowRect.x + 26f, hapticsRowRect.y + rowH * 0.5f, if (settings.hapticsEnabled) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY, hapBg, settings.hapticsEnabled, 1.0f)
-        UiIcons.drawToggleSwitch(shapes, hapticsRowRect.x + rowW - 16f, hapticsRowRect.y + rowH * 0.5f, settings.hapticsEnabled)
+        UiIcons.drawToggleSwitch(shapes, hapticsRowRect.x + rowW - 14f, hapticsRowRect.y + rowH * 0.5f, settings.hapticsEnabled)
 
         drawSettingRowCard(shapes, autoFireRowRect, pressActive, pressX, pressY)
         UiIcons.drawFireActionIcon(shapes, autoFireRowRect.x + 26f, autoFireRowRect.y + rowH * 0.5f, if (settings.autoFire) GameUiPalette.ACCENT_WARN else GameUiPalette.TEXT_SECONDARY, GameUiPalette.ACCENT_WARN, settings.autoFire, 0.54f)
-        UiIcons.drawToggleSwitch(shapes, autoFireRowRect.x + rowW - 16f, autoFireRowRect.y + rowH * 0.5f, settings.autoFire, GameUiPalette.ACCENT_WARN)
+        UiIcons.drawToggleSwitch(shapes, autoFireRowRect.x + rowW - 14f, autoFireRowRect.y + rowH * 0.5f, settings.autoFire, GameUiPalette.ACCENT_WARN)
 
         drawSettingRowCard(shapes, defaultModeRowRect, pressActive, pressX, pressY)
         val wingmanDefault = settings.defaultPlayMode == PlayMode.WINGMAN
         UiIcons.drawPilotModeIcon(shapes, defaultModeRowRect.x + 26f, defaultModeRowRect.y + rowH * 0.5f, if (wingmanDefault) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_PRIMARY, wingmanDefault, 1.0f)
 
-        drawSettingRowCard(shapes, reducedMotionRowRect, pressActive, pressX, pressY)
+        drawSettingRowCard(shapes, reducedMotionRowRect, pressActive && !sysRm, pressX, pressY)
         UiIcons.drawMotionIcon(shapes, reducedMotionRowRect.x + 26f, reducedMotionRowRect.y + rowH * 0.5f, if (rmActive) GameUiPalette.ACCENT_PRIMARY else GameUiPalette.TEXT_SECONDARY, rmActive, 1.0f)
-        UiIcons.drawToggleSwitch(shapes, reducedMotionRowRect.x + rowW - 16f, reducedMotionRowRect.y + rowH * 0.5f, rmActive)
+        UiIcons.drawToggleSwitch(shapes, reducedMotionRowRect.x + rowW - 14f, reducedMotionRowRect.y + rowH * 0.5f, rmActive)
 
         // Footer icon buttons
         val resetBg = GameUiPrimitives.drawButtonFramed(
@@ -700,7 +731,7 @@ class CombatHudAndModals(
         drawSettingRowLabel(batch, font, musicRowRect, "MUSIC")
         if (settings.musicMode != MusicMode.OFF) {
             val musicLabel = if (settings.musicMode == MusicMode.FULL_ARCADE) "FULL ARCADE" else "AMIGA CLASSIC"
-            GameUiPrimitives.drawRightText(batch, font, layout, musicLabel, musicRowRect.x + rowW - 18f, musicRowRect.y + rowH * 0.5f, 0.42f, GameUiPalette.ACCENT_PRIMARY)
+            GameUiPrimitives.drawRightText(batch, font, layout, musicLabel, musicRowRect.x + rowW - 14f, musicRowRect.y + rowH * 0.5f, 0.36f, GameUiPalette.ACCENT_PRIMARY)
         }
         drawSettingRowLabel(batch, font, hapticsRowRect, "HAPTICS")
         drawSettingRowLabel(batch, font, autoFireRowRect, "AUTO-FIRE")
@@ -710,12 +741,18 @@ class CombatHudAndModals(
             font,
             layout,
             if (wingmanDefault) "+ AI WINGMAN" else "SOLO",
-            defaultModeRowRect.x + rowW - 18f,
+            defaultModeRowRect.x + rowW - 14f,
             defaultModeRowRect.y + rowH * 0.5f,
-            0.42f,
+            0.36f,
             if (wingmanDefault) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_PRIMARY,
         )
-        drawSettingRowLabel(batch, font, reducedMotionRowRect, if (sysRm) "REDUCED MOTION (SYS)" else "REDUCED MOTION")
+        drawSettingRowLabel(
+            batch,
+            font,
+            reducedMotionRowRect,
+            if (sysRm) "REDUCED MOTION (SYS)" else "REDUCED MOTION",
+            scale = if (sysRm) 0.34f else 0.38f,
+        )
         font.data.setScale(1f)
         batch.end()
     }
@@ -830,30 +867,31 @@ class CombatHudAndModals(
         onResetScores: () -> Unit,
         onSelectVehicle: (VehicleType) -> Unit,
         onRateApp: () -> Unit = {},
+        systemReducedMotion: Boolean = buildInfo.systemReducedMotion,
     ) {
         when (subModal) {
             SubModal.HOW_TO_PLAY -> {
-                if (closeSubModalBtnRect.contains(wx, wy)) {
+                if (closeSubModalBtnRect.containsPadded(wx, wy)) {
                     onClickSfx()
                     subModal = SubModal.NONE
                 }
                 return
             }
             SubModal.ABOUT -> {
-                if (aboutRateBtnRect.contains(wx, wy)) {
+                if (aboutRateBtnRect.containsPadded(wx, wy)) {
                     onClickSfx()
                     onRateApp()
-                } else if (closeSubModalBtnRect.contains(wx, wy)) {
+                } else if (closeSubModalBtnRect.containsPadded(wx, wy)) {
                     onClickSfx()
                     subModal = SubModal.SETTINGS
                 }
                 return
             }
             SubModal.CONFIRM_RESET -> {
-                if (confirmResetCancelRect.contains(wx, wy)) {
+                if (confirmResetCancelRect.containsPadded(wx, wy)) {
                     onClickSfx()
                     subModal = SubModal.SETTINGS
-                } else if (confirmResetYesRect.contains(wx, wy)) {
+                } else if (confirmResetYesRect.containsPadded(wx, wy)) {
                     onClickSfx()
                     onResetScores()
                     subModal = SubModal.SETTINGS
@@ -862,15 +900,20 @@ class CombatHudAndModals(
             }
             SubModal.SETTINGS -> {
                 when {
-                    sfxRowRect.contains(wx, wy) -> { onClickSfx(); onToggleSfx() }
-                    musicRowRect.contains(wx, wy) -> { onClickSfx(); onCycleMusic() }
-                    hapticsRowRect.contains(wx, wy) -> { onClickSfx(); onToggleHaptics() }
-                    autoFireRowRect.contains(wx, wy) -> { onClickSfx(); onToggleAutoFire() }
-                    defaultModeRowRect.contains(wx, wy) -> { onClickSfx(); onToggleDefaultMode() }
-                    reducedMotionRowRect.contains(wx, wy) -> { onClickSfx(); onToggleReducedMotion() }
-                    resetScoresBtnRect.contains(wx, wy) -> { onClickSfx(); subModal = SubModal.CONFIRM_RESET }
-                    aboutBtnRect.contains(wx, wy) -> { onClickSfx(); subModal = SubModal.ABOUT }
-                    closeSubModalBtnRect.contains(wx, wy) -> { onClickSfx(); subModal = SubModal.NONE }
+                    sfxRowRect.containsPadded(wx, wy) -> { onClickSfx(); onToggleSfx() }
+                    musicRowRect.containsPadded(wx, wy) -> { onClickSfx(); onCycleMusic() }
+                    hapticsRowRect.containsPadded(wx, wy) -> { onClickSfx(); onToggleHaptics() }
+                    autoFireRowRect.containsPadded(wx, wy) -> { onClickSfx(); onToggleAutoFire() }
+                    defaultModeRowRect.containsPadded(wx, wy) -> { onClickSfx(); onToggleDefaultMode() }
+                    reducedMotionRowRect.containsPadded(wx, wy) -> {
+                        if (!systemReducedMotion) {
+                            onClickSfx()
+                            onToggleReducedMotion()
+                        }
+                    }
+                    resetScoresBtnRect.containsPadded(wx, wy) -> { onClickSfx(); subModal = SubModal.CONFIRM_RESET }
+                    aboutBtnRect.containsPadded(wx, wy) -> { onClickSfx(); subModal = SubModal.ABOUT }
+                    closeSubModalBtnRect.containsPadded(wx, wy) -> { onClickSfx(); subModal = SubModal.NONE }
                 }
                 return
             }
@@ -880,29 +923,29 @@ class CombatHudAndModals(
         when (phase) {
             GamePhase.READY -> {
                 when {
-                    heliCardRect.contains(wx, wy) -> {
+                    heliCardRect.containsPadded(wx, wy) -> {
                         onClickSfx()
                         selectedVehicle = VehicleType.HELICOPTER
                         onSelectVehicle(VehicleType.HELICOPTER)
                     }
-                    buggyCardRect.contains(wx, wy) -> {
+                    buggyCardRect.containsPadded(wx, wy) -> {
                         onClickSfx()
                         selectedVehicle = VehicleType.BUGGY
                         onSelectVehicle(VehicleType.BUGGY)
                     }
-                    modeToggleRect.contains(wx, wy) -> {
+                    modeToggleRect.containsPadded(wx, wy) -> {
                         onClickSfx()
                         selectedMode = if (selectedMode == PlayMode.SOLO) PlayMode.WINGMAN else PlayMode.SOLO
                     }
-                    launchBtnRect.contains(wx, wy) -> {
+                    launchBtnRect.containsPadded(wx, wy) -> {
                         onClickSfx()
                         onLaunchMission(selectedVehicle, selectedMode)
                     }
-                    howToBtnRect.contains(wx, wy) -> {
+                    howToBtnRect.containsPadded(wx, wy) -> {
                         onClickSfx()
                         subModal = SubModal.HOW_TO_PLAY
                     }
-                    settingsBtnRect.contains(wx, wy) -> {
+                    settingsBtnRect.containsPadded(wx, wy) -> {
                         onClickSfx()
                         subModal = SubModal.SETTINGS
                     }
@@ -910,22 +953,22 @@ class CombatHudAndModals(
             }
             GamePhase.PAUSED -> {
                 when {
-                    primaryBtnRect.contains(wx, wy) -> { onClickSfx(); onResume() }
-                    quaternaryBtnRect.contains(wx, wy) -> { onClickSfx(); onRetry() }
-                    secondaryBtnRect.contains(wx, wy) -> { onClickSfx(); subModal = SubModal.SETTINGS }
-                    tertiaryBtnRect.contains(wx, wy) -> { onClickSfx(); onReturnToTitle() }
+                    primaryBtnRect.containsPadded(wx, wy) -> { onClickSfx(); onResume() }
+                    quaternaryBtnRect.containsPadded(wx, wy) -> { onClickSfx(); onRetry() }
+                    secondaryBtnRect.containsPadded(wx, wy) -> { onClickSfx(); subModal = SubModal.SETTINGS }
+                    tertiaryBtnRect.containsPadded(wx, wy) -> { onClickSfx(); onReturnToTitle() }
                 }
             }
             GamePhase.STAGE_CLEAR -> {
-                if (primaryBtnRect.contains(wx, wy)) {
+                if (primaryBtnRect.containsPadded(wx, wy)) {
                     onClickSfx()
                     onNextStage()
                 }
             }
             GamePhase.GAME_OVER -> {
                 when {
-                    primaryBtnRect.contains(wx, wy) -> { onClickSfx(); onRetry() }
-                    secondaryBtnRect.contains(wx, wy) -> { onClickSfx(); onReturnToTitle() }
+                    primaryBtnRect.containsPadded(wx, wy) -> { onClickSfx(); onRetry() }
+                    secondaryBtnRect.containsPadded(wx, wy) -> { onClickSfx(); onReturnToTitle() }
                 }
             }
             else -> {}
@@ -933,7 +976,7 @@ class CombatHudAndModals(
     }
 
     private fun isRectPressed(rect: HitRect, pressActive: Boolean, pressX: Float, pressY: Float): Boolean =
-        pressActive && rect.contains(pressX, pressY)
+        pressActive && rect.containsPadded(pressX, pressY)
 
     private fun drawSettingRowCard(
         shapes: ShapeRenderer,
@@ -983,7 +1026,13 @@ class CombatHudAndModals(
         }
     }
 
-    private fun drawSettingRowLabel(batch: SpriteBatch, font: com.badlogic.gdx.graphics.g2d.BitmapFont, rect: HitRect, label: String) {
-        GameUiPrimitives.drawLeftText(batch, font, layout, label, rect.x + 52f, rect.y + rect.h * 0.5f, 0.43f, GameUiPalette.TEXT_PRIMARY)
+    private fun drawSettingRowLabel(
+        batch: SpriteBatch,
+        font: com.badlogic.gdx.graphics.g2d.BitmapFont,
+        rect: HitRect,
+        label: String,
+        scale: Float = 0.39f,
+    ) {
+        GameUiPrimitives.drawLeftText(batch, font, layout, label, rect.x + 48f, rect.y + rect.h * 0.5f, scale, GameUiPalette.TEXT_PRIMARY)
     }
 }
