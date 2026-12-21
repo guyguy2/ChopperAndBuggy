@@ -44,7 +44,7 @@ Toggle cooperative play from the Title card to deploy an AI partner driving the 
 
 ## Architecture
 
-- `app/src/main/java/com/happypuppy/chopperandbuggy/sim/`: 100% pure-Kotlin 60 Hz deterministic simulation (`CombatModels.kt`, `StageCatalog.kt`, `VehicleController.kt`, `EnemyAndBossAi.kt`, `WingmanAi.kt`, `CombatSimulation.kt`, `CombatEngine.kt`, `CombatSaveCodec.kt`) with zero `android.*` or `com.badlogic.gdx.*` imports.
+- `app/src/main/java/com/happypuppy/chopperandbuggy/sim/`: 100% pure-Kotlin 60 Hz deterministic simulation (`CombatModels.kt`, `StageCatalog.kt`, `VehicleController.kt`, `EnemyAndBossAi.kt`, `WingmanAi.kt`, `CombatSimulation.kt`, `CombatEngine.kt`, `CombatSaveCodec.kt`, `UiControlSpecs.kt`) with zero `android.*` or `com.badlogic.gdx.*` imports.
 - `render/`, `input/`, `audio/`, `ui/`, `data/`: Allocation-free painter's-order rendering with cover-aspect parallax backdrops, pointer-isolated multi-touch controls, cooldown-throttled 16-bit PCM `.wav` audio, HappyPuppyApps Option A dark-first HUD/modals, and local Preferences persistence.
 
 ---

@@ -18,6 +18,7 @@ object EnemyAndBossAi {
         projectiles: MutableList<ProjectileEntity>,
         events: MutableList<CombatEvent>,
         onEnemyEscaped: (EnemyEntity) -> Unit,
+        onSpawnHomingMissile: (Float, Float) -> Unit,
     ) {
         val it = enemies.iterator()
         while (it.hasNext()) {
@@ -117,7 +118,7 @@ object EnemyAndBossAi {
                         e.fireTimer = 2.5f / projSpeedMult.coerceAtLeast(1f)
                         events.add(CombatEvent.PlaySfx(SoundCue.MISSILE_LAUNCH))
                         // Launch homing missile upward toward Helicopter altitude
-                        enemies.addMissilePendingPlaceholder(e.x - 8f, e.y + 32f, projSpeedMult)
+                        onSpawnHomingMissile(e.x - 8f, e.y + 32f)
                     }
                 }
                 EnemyType.DIGGER_TRUCK -> {
@@ -387,18 +388,5 @@ object EnemyAndBossAi {
                 radius = 4.5f,
             ),
         )
-    }
-
-    // Internal marker list handled inside stepEnemies via helper callback pattern
-    private val pendingMissiles = mutableListOf<Triple<Float, Float, Float>>()
-
-    private fun MutableList<EnemyEntity>.addMissilePendingPlaceholder(x: Float, y: Float, mult: Float) {
-        pendingMissiles.add(Triple(x, y, mult))
-    }
-
-    fun drainPendingRocketTruckMissiles(out: MutableList<Triple<Float, Float, Float>>) {
-        if (pendingMissiles.isEmpty()) return
-        out.addAll(pendingMissiles)
-        pendingMissiles.clear()
     }
 }

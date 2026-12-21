@@ -19,7 +19,7 @@ Chopper & Buggy
 ### Short description (76 / 80 chars)
 See `short_desc.txt`.
 
-### Full description (~1,820 / 4,000 chars)
+### Full description (2,261 / 4,000 chars)
 See `full_desc.txt`.
 
 ### Release notes for `1.1.1 (3)` (~278 / 500 chars)

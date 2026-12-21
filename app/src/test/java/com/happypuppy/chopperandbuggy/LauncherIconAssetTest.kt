@@ -25,7 +25,7 @@ class LauncherIconAssetTest {
     @Test
     fun adaptiveLauncherIconsReferenceRedesignedLayers() {
         for (name in listOf("ic_launcher.xml", "ic_launcher_round.xml")) {
-            val xml = File(resDir, "mipmap-anydpi-v26/$name").readText()
+            val xml = File(resDir, "mipmap-anydpi/$name").readText()
             assertTrue("$name missing drawable background", xml.contains("@drawable/ic_launcher_background"))
             assertTrue("$name missing foreground", xml.contains("@drawable/ic_launcher_foreground"))
             assertTrue("$name missing monochrome", xml.contains("@drawable/ic_launcher_monochrome"))

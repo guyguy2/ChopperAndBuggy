@@ -34,7 +34,11 @@ class CombatSimulation(seed: Long = 1988L) {
 
     private val goldFormations = HashMap<Int, GoldFormationTracker>()
     private var nextFormationId = 1
-    private val pendingRocketMissiles = mutableListOf<Triple<Float, Float, Float>>()
+    private val pendingRocketMissileCoords = mutableListOf<Float>()
+    private val onRocketTruckMissile: (Float, Float) -> Unit = { mx, my ->
+        pendingRocketMissileCoords.add(mx)
+        pendingRocketMissileCoords.add(my)
+    }
     private val pendingProjectiles = mutableListOf<ProjectileEntity>()
     private var clearEnemyProjectilesRequested = false
     private var respawnClearOriginX = 0f
@@ -131,7 +135,7 @@ class CombatSimulation(seed: Long = 1988L) {
         weaponCores.clear()
         projectiles.clear()
         pendingProjectiles.clear()
-        pendingRocketMissiles.clear()
+        pendingRocketMissileCoords.clear()
         explosions.clear()
         scorePopups.clear()
         goldFormations.clear()
@@ -207,12 +211,18 @@ class CombatSimulation(seed: Long = 1988L) {
                     goldFormations[escaped.formationId]?.escaped = true
                 }
             },
+            onSpawnHomingMissile = onRocketTruckMissile,
         )
-        EnemyAndBossAi.drainPendingRocketTruckMissiles(pendingRocketMissiles)
-        for ((mx, my, _) in pendingRocketMissiles) {
-            spawnEnemy(EnemyType.HOMING_MISSILE, mx, my)
+        var rIdx = 0
+        while (rIdx + 1 < pendingRocketMissileCoords.size) {
+            spawnEnemy(
+                EnemyType.HOMING_MISSILE,
+                pendingRocketMissileCoords[rIdx],
+                pendingRocketMissileCoords[rIdx + 1],
+            )
+            rIdx += 2
         }
-        pendingRocketMissiles.clear()
+        pendingRocketMissileCoords.clear()
 
         EnemyAndBossAi.stepGoose(
             goose = goose,

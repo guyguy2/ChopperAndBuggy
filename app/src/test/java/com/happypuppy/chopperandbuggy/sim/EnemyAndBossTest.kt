@@ -307,4 +307,60 @@ class EnemyAndBossTest {
 
         assertFalse("Goose must not trigger during boss defeat delay", sim.goose.active)
     }
+
+    @Test
+    fun rocketTruckEmitsHomingMissileOnlyToCallerBuffer() {
+        val truckA = EnemyEntity(
+            id = 1,
+            type = EnemyType.ROCKET_TRUCK,
+            x = 500f,
+            y = CombatConstants.GROUND_Y,
+            vx = 0f,
+            vy = 0f,
+            hp = 40f,
+            maxHp = 40f,
+            fireTimer = 0.01f,
+        )
+        val truckB = EnemyEntity(
+            id = 2,
+            type = EnemyType.ROCKET_TRUCK,
+            x = 520f,
+            y = CombatConstants.GROUND_Y,
+            vx = 0f,
+            vy = 0f,
+            hp = 40f,
+            maxHp = 40f,
+            fireTimer = 5f,
+        )
+        val spawnedA = mutableListOf<Pair<Float, Float>>()
+        val spawnedB = mutableListOf<Pair<Float, Float>>()
+
+        EnemyAndBossAi.stepEnemies(
+            enemies = mutableListOf(truckA),
+            player = PlayerState(),
+            scrollSpeed = 0f,
+            projSpeedMult = 1f,
+            dt = CombatConstants.FIXED_STEP,
+            projectiles = mutableListOf(),
+            events = mutableListOf(),
+            onEnemyEscaped = {},
+            onSpawnHomingMissile = { mx, my -> spawnedA.add(mx to my) },
+        )
+        EnemyAndBossAi.stepEnemies(
+            enemies = mutableListOf(truckB),
+            player = PlayerState(),
+            scrollSpeed = 0f,
+            projSpeedMult = 1f,
+            dt = CombatConstants.FIXED_STEP,
+            projectiles = mutableListOf(),
+            events = mutableListOf(),
+            onEnemyEscaped = {},
+            onSpawnHomingMissile = { mx, my -> spawnedB.add(mx to my) },
+        )
+
+        assertEquals(1, spawnedA.size)
+        assertEquals(truckA.x - 8f, spawnedA[0].first, 0.01f)
+        assertEquals(CombatConstants.GROUND_Y + 32f, spawnedA[0].second, 0.01f)
+        assertTrue("Second caller must not receive first caller's pending missile", spawnedB.isEmpty())
+    }
 }

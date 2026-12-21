@@ -1,5 +1,16 @@
 import com.github.triplet.gradle.androidpublisher.ReleaseStatus
 import java.util.Properties
+import javax.inject.Inject
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ArchiveOperations
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileSystemOperations
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 
 plugins {
     id("com.android.application")
@@ -39,19 +50,26 @@ android {
     }
 
     val releaseKeystorePath = signingValue("ANDROID_KEYSTORE_PATH", "storeFile")
+    val releaseStorePassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "storePassword")
+    val releaseKeyAlias = signingValue("ANDROID_KEY_ALIAS", "keyAlias")
+    val releaseKeyPassword = signingValue("ANDROID_KEY_PASSWORD", "keyPassword")
     signingConfigs {
         if (releaseKeystorePath != null) {
+            val missing = buildList {
+                if (releaseStorePassword == null) add("ANDROID_KEYSTORE_PASSWORD / storePassword")
+                if (releaseKeyAlias == null) add("ANDROID_KEY_ALIAS / keyAlias")
+                if (releaseKeyPassword == null) add("ANDROID_KEY_PASSWORD / keyPassword")
+            }
+            require(missing.isEmpty()) {
+                "Release keystore configured but missing signing values: ${missing.joinToString(", ")}"
+            }
             create("release") {
-                storeFile = file(releaseKeystorePath)
-                storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "storePassword")
-                keyAlias = signingValue("ANDROID_KEY_ALIAS", "keyAlias")
-                keyPassword = signingValue("ANDROID_KEY_PASSWORD", "keyPassword")
+                storeFile = rootProject.file(releaseKeystorePath)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
-    }
-
-    buildFeatures {
-        buildConfig = true
     }
 
     buildTypes {
@@ -76,12 +94,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    sourceSets {
-        getByName("main") {
-            jniLibs.directories.add("src/main/jniLibs")
-        }
-    }
-
     packaging {
         jniLibs {
             // Required for 16 KB page-size alignment on Android 15+/16+.
@@ -104,9 +116,56 @@ tasks.withType<Test>().configureEach {
     )
 }
 
+abstract class SyncAndroidNativesTask : DefaultTask() {
+    @get:Inject
+    abstract val fs: FileSystemOperations
+
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val nativeJars: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun syncNatives() {
+        val jars = nativeJars.files
+        fs.sync {
+            into(outputDir)
+            jars.forEach { jar ->
+                val abi = when {
+                    jar.name.contains("natives-arm64-v8a") -> "arm64-v8a"
+                    jar.name.contains("natives-x86_64") -> "x86_64"
+                    else -> null
+                }
+                if (abi != null) {
+                    into(abi) {
+                        from(archives.zipTree(jar))
+                        include("*.so")
+                    }
+                }
+            }
+        }
+    }
+}
+
+val copyAndroidNatives = tasks.register<SyncAndroidNativesTask>("copyAndroidNatives") {
+    nativeJars.from(natives)
+    outputDir.set(layout.buildDirectory.dir("generated/jniLibs"))
+}
+
 // Local / CI policy gate: Google Play requires targetSdk >= 36 for phone/tablet releases.
 val minPlayTargetSdk = 36
 androidComponents {
+    onVariants { variant ->
+        variant.sources.jniLibs?.addGeneratedSourceDirectory(
+            copyAndroidNatives,
+            SyncAndroidNativesTask::outputDir,
+        )
+    }
     onVariants(selector().withBuildType("release")) { variant ->
         val target = variant.targetSdk.apiLevel
         check(target >= minPlayTargetSdk) {
@@ -130,31 +189,4 @@ dependencies {
     natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64")
 
     testImplementation("junit:junit:4.13.2")
-}
-
-val copyAndroidNatives = tasks.register("copyAndroidNatives") {
-    doLast {
-        val jniDir = file("src/main/jniLibs")
-        val arm64Dir = File(jniDir, "arm64-v8a").apply { mkdirs() }
-        val x8664Dir = File(jniDir, "x86_64").apply { mkdirs() }
-
-        natives.files.forEach { jar ->
-            val outputDir = when {
-                jar.name.contains("natives-arm64-v8a") -> arm64Dir
-                jar.name.contains("natives-x86_64") -> x8664Dir
-                else -> null
-            }
-            if (outputDir != null) {
-                copy {
-                    from(zipTree(jar))
-                    into(outputDir)
-                    include("*.so")
-                }
-            }
-        }
-    }
-}
-
-tasks.named("preBuild") {
-    dependsOn(copyAndroidNatives)
 }
