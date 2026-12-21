@@ -77,6 +77,52 @@ class ShieldAndGooseTest {
         assertEquals(1100, sim.score)
         assertEquals(bossHpBefore - CombatConstants.SHRAPNEL_BOSS_DAMAGE, sim.boss.totalHp, 1f)
         assertTrue(sim.events.any { it is CombatEvent.ShrapnelNukeFlash })
+
+        // Step 45 ticks so radial shrapnel bolts fly across the boss; boss must not take extra bolt damage
+        sim.boss.x = 700f
+        sim.boss.y = 260f
+        repeat(45) { sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP) }
+        assertEquals(
+            "Radial shrapnel bolts must not stack extra damage onto boss beyond SHRAPNEL_BOSS_DAMAGE",
+            bossHpBefore - CombatConstants.SHRAPNEL_BOSS_DAMAGE,
+            sim.boss.totalHp,
+            1f,
+        )
+    }
+
+    @Test
+    fun shrapnelBoltsDoNotStackExtraDamageOnActiveGoose() {
+        val sim = CombatSimulation(206L)
+        sim.startMission(VehicleType.HELICOPTER, PlayMode.SOLO)
+        EnemyAndBossAi.triggerGoose(sim.goose, 1, sim.events)
+        sim.goose.warningTimer = 0f
+        sim.goose.assembled = true
+        sim.goose.anchorX = 720f
+        sim.goose.anchorY = 300f
+        for (seg in sim.goose.segments) {
+            seg.x = sim.goose.anchorX + seg.targetOffsetX
+            seg.y = sim.goose.anchorY
+            seg.locked = true
+        }
+        val gooseHpBefore = sim.goose.totalHp
+
+        // Detonate Shrapnel Smart-Bomb right beside the Goose
+        val orb = ShieldOrbEntity(id = 88, x = 650f, y = 300f, baseY = 300f, vx = 0f, hitsRemaining = 1)
+        sim.shieldOrbs.add(orb)
+        sim.projectiles.add(
+            ProjectileEntity(fromPlayer = true, x = orb.x, y = orb.y, vx = 0f, vy = 0f, damage = 10f),
+        )
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+        assertEquals(gooseHpBefore - CombatConstants.SHRAPNEL_BOSS_DAMAGE, sim.goose.totalHp, 1f)
+
+        // Step 30 ticks while radial bolts pass through Goose segments
+        repeat(30) { sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP) }
+        assertEquals(
+            "Radial shrapnel bolts must not stack extra damage onto Goose beyond SHRAPNEL_BOSS_DAMAGE",
+            gooseHpBefore - CombatConstants.SHRAPNEL_BOSS_DAMAGE,
+            sim.goose.totalHp,
+            1f,
+        )
     }
 
     @Test

@@ -92,6 +92,7 @@ class CombatSimulation(seed: Long = 1988L) {
         player.weaponLevel = 1
         player.shieldTimer = 0f
         player.respawnInvulnTimer = 1.5f
+        player.animClock = 0f
         resetPlayerPosition()
 
         wingman.active = (mode == PlayMode.WINGMAN)
@@ -104,6 +105,7 @@ class CombatSimulation(seed: Long = 1988L) {
         wingman.turretAngleDeg = CombatConstants.BUGGY_TURRET_ANGLE_DEG
         wingman.repairTimer = 0f
         wingman.fireCooldown = 0f
+        wingman.animClock = 0f
 
         loadStage(startStage)
         phase = GamePhase.PLAYING
@@ -112,28 +114,54 @@ class CombatSimulation(seed: Long = 1988L) {
     fun loadStage(absoluteStageNumber: Int) {
         stageConfig = StageCatalog.stageFor(absoluteStageNumber)
         stageClock = 0f
+        scrollOffset = 0f
+        nextFormationId = 1
         nextWaveIndex = 0
         nextGooseCheckpointIdx = 0
         gooseCheckpointsTriggered = 0
         currentScrollSpeed = stageConfig.scrollSpeed
         bossDefeatTimer = -1f
         shrapnelFlashTimer = 0f
+        clearEnemyProjectilesRequested = false
+        respawnClearRadiusSq = -1f
 
         enemies.clear()
         orangePods.clear()
         shieldOrbs.clear()
         weaponCores.clear()
         projectiles.clear()
+        pendingProjectiles.clear()
+        pendingRocketMissiles.clear()
         explosions.clear()
         scorePopups.clear()
         goldFormations.clear()
+        events.clear()
         goose.active = false
         goose.segments.clear()
         boss.active = false
         boss.parts.clear()
 
+        player.animClock = 0f
         resetPlayerPosition()
         player.respawnInvulnTimer = 1.6f
+
+        wingman.x = 120f
+        wingman.y = if (wingman.vehicle == VehicleType.HELICOPTER) 320f else CombatConstants.GROUND_Y
+        wingman.vx = 0f
+        wingman.vy = 0f
+        wingman.grounded = wingman.vehicle == VehicleType.BUGGY
+        wingman.turretAngleDeg = CombatConstants.BUGGY_TURRET_ANGLE_DEG
+        wingman.repairTimer = 0f
+        wingman.fireCooldown = 0f
+        wingman.animClock = 0f
+    }
+
+    fun resetForReady() {
+        score = 0
+        highScore = 0
+        isNewBest = false
+        stageClearBonus = 0
+        phase = GamePhase.READY
     }
 
     fun advanceToNextStage() {
@@ -214,7 +242,7 @@ class CombatSimulation(seed: Long = 1988L) {
         stepFx(dt)
 
         // 7. Boss defeat countdown -> Stage Clear
-        if (bossDefeatTimer > 0f) {
+        if (phase == GamePhase.PLAYING && bossDefeatTimer > 0f) {
             bossDefeatTimer -= dt
             if (bossDefeatTimer <= 0f) {
                 completeStage()
@@ -391,6 +419,7 @@ class CombatSimulation(seed: Long = 1988L) {
 
         val initialCount = projectiles.size
         for (i in 0 until initialCount) {
+            if (phase != GamePhase.PLAYING) break
             val p = projectiles[i]
             if (p.dead) continue
             p.age += dt
@@ -465,21 +494,25 @@ class CombatSimulation(seed: Long = 1988L) {
         }
 
         // Enemy body collision vs player / wingman
-        val enemyIt = enemies.iterator()
-        while (enemyIt.hasNext()) {
-            val e = enemyIt.next()
-            if (overlaps(player.x, player.centerY, player.halfW, player.halfH, e.x, e.centerY, e.type.halfW * 0.8f, e.type.halfH * 0.8f)) {
-                if (player.shieldTimer > 0f) {
-                    destroyEnemy(e, enemyIt, scoreMultiplier = 1)
-                    continue
-                } else if (player.respawnInvulnTimer <= 0f) {
-                    hitPlayer(deferProjectileCleanup = false)
+        if (phase == GamePhase.PLAYING) {
+            val enemyIt = enemies.iterator()
+            while (enemyIt.hasNext()) {
+                if (phase != GamePhase.PLAYING) break
+                val e = enemyIt.next()
+                if (overlaps(player.x, player.centerY, player.halfW, player.halfH, e.x, e.centerY, e.type.halfW * 0.8f, e.type.halfH * 0.8f)) {
+                    if (player.shieldTimer > 0f) {
+                        destroyEnemy(e, enemyIt, scoreMultiplier = 1)
+                        continue
+                    } else if (player.respawnInvulnTimer <= 0f) {
+                        hitPlayer(deferProjectileCleanup = false)
+                        if (phase != GamePhase.PLAYING) break
+                    }
                 }
-            }
-            if (wingman.isOperational &&
-                overlaps(wingman.x, wingman.centerY, 13f, 10f, e.x, e.centerY, e.type.halfW * 0.75f, e.type.halfH * 0.75f)
-            ) {
-                WingmanAi.damageWingman(wingman, events)
+                if (wingman.isOperational &&
+                    overlaps(wingman.x, wingman.centerY, 13f, 10f, e.x, e.centerY, e.type.halfW * 0.75f, e.type.halfH * 0.75f)
+                ) {
+                    WingmanAi.damageWingman(wingman, events)
+                }
             }
         }
     }
@@ -540,7 +573,7 @@ class CombatSimulation(seed: Long = 1988L) {
         }
 
         // 4. Goose segments
-        if (goose.active && goose.warningTimer <= 0f) {
+        if (!p.isShrapnel && goose.active && goose.warningTimer <= 0f) {
             for (seg in goose.segments) {
                 if (seg.hp <= 0f) continue
                 if (overlaps(p.x, p.y, p.radius, p.radius, seg.x, seg.y, 28f, 24f)) {
@@ -559,7 +592,7 @@ class CombatSimulation(seed: Long = 1988L) {
         }
 
         // 5. Boss parts
-        if (boss.active) {
+        if (!p.isShrapnel && boss.active) {
             val pylonsAlive = boss.parts.any { it.isShieldPylon && it.alive }
             for (part in boss.parts) {
                 if (!part.alive) continue
@@ -669,7 +702,7 @@ class CombatSimulation(seed: Long = 1988L) {
 
         if (e.type != EnemyType.HOMING_MISSILE) {
             killsSinceGoose++
-            if (!goose.active && !boss.active && killsSinceGoose >= CombatConstants.GOOSE_KILL_THRESHOLD) {
+            if (!goose.active && !boss.active && bossDefeatTimer <= 0f && killsSinceGoose >= CombatConstants.GOOSE_KILL_THRESHOLD) {
                 killsSinceGoose = 0
                 EnemyAndBossAi.triggerGoose(goose, stageConfig.stageNumber, events)
             }
@@ -717,7 +750,10 @@ class CombatSimulation(seed: Long = 1988L) {
         if (!coreDead && !allDead) return
 
         boss.active = false
-        projectiles.removeAll { !it.fromPlayer }
+        clearEnemyProjectilesRequested = true
+        for (p in projectiles) {
+            if (!p.fromPlayer) p.dead = true
+        }
         val pts = ((5000 + stageConfig.stageNumber * 1000) * stageConfig.scoreMultiplier).toInt()
         awardScore(pts, boss.x, boss.y, "+$pts BOSS!", isBonus = true)
         spawnExplosion(boss.x, boss.y, 2.4f)
@@ -780,6 +816,10 @@ class CombatSimulation(seed: Long = 1988L) {
         player.pitchDeg = 0f
         player.turretAngleDeg = CombatConstants.BUGGY_TURRET_ANGLE_DEG
         player.focusing = false
+        player.fireCooldown = 0f
+        player.jumpBufferTimer = 0f
+        player.coyoteTimer = 0f
+        player.jumpCutApplied = false
         if (player.vehicle == VehicleType.HELICOPTER) {
             player.y = 260f
             player.grounded = false

@@ -158,4 +158,153 @@ class EnemyAndBossTest {
         assertEquals(1.20f, stage9.enemyProjectileSpeedMult, 0.01f)
         assertEquals(1.50f, stage9.scoreMultiplier, 0.01f)
     }
+
+    @Test
+    fun defeatingBossWhileEnemyAndTrailingBulletsExistDoesNotCrash() {
+        val sim = CombatSimulation(306L)
+        sim.startMission(VehicleType.HELICOPTER, PlayMode.SOLO, startStage = 1)
+        EnemyAndBossAi.spawnBoss(sim.boss, sim.stageConfig)
+        sim.boss.x = 755f
+        sim.boss.y = 295f
+        val core = sim.boss.parts.first { it.isCore }
+        core.hp = 5f
+
+        // Killing player bullet at index 0, followed by enemy bullets and a trailing player bullet
+        sim.projectiles.add(
+            ProjectileEntity(
+                fromPlayer = true,
+                x = sim.boss.x + core.offsetX,
+                y = sim.boss.y + core.offsetY,
+                vx = 500f,
+                vy = 0f,
+                damage = 20f,
+            ),
+        )
+        sim.projectiles.add(
+            ProjectileEntity(fromPlayer = false, x = 500f, y = 260f, vx = -200f, vy = 0f, damage = 1f),
+        )
+        sim.projectiles.add(
+            ProjectileEntity(fromPlayer = false, x = 540f, y = 300f, vx = -200f, vy = 0f, damage = 1f),
+        )
+        sim.projectiles.add(
+            ProjectileEntity(fromPlayer = true, x = 300f, y = 260f, vx = 500f, vy = 0f, damage = 10f),
+        )
+
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+
+        assertFalse("Boss should be defeated", sim.boss.active)
+        assertTrue("All enemy bullets should be cleared on boss defeat", sim.projectiles.none { !it.fromPlayer })
+        assertEquals("Trailing player bullet should remain intact", 1, sim.projectiles.count { it.fromPlayer })
+    }
+
+    @Test
+    fun playerDeathDuringBossVictoryDelayDoesNotOverwriteGameOverOrProcessPostDeathHits() {
+        val sim = CombatSimulation(307L)
+        sim.startMission(VehicleType.HELICOPTER, PlayMode.WINGMAN, startStage = 1)
+        EnemyAndBossAi.spawnBoss(sim.boss, sim.stageConfig)
+        sim.boss.x = 755f
+        sim.boss.y = 295f
+        val core = sim.boss.parts.first { it.isCore }
+        core.hp = 5f
+
+        // Defeat the boss to start bossDefeatTimer (1.25 s = 75 ticks at 60 Hz)
+        sim.projectiles.add(
+            ProjectileEntity(
+                fromPlayer = true,
+                x = sim.boss.x + core.offsetX,
+                y = sim.boss.y + core.offsetY,
+                vx = 500f,
+                vy = 0f,
+                damage = 20f,
+            ),
+        )
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+        assertFalse(sim.boss.active)
+
+        // Advance 74 ticks so bossDefeatTimer expires on the next tick
+        repeat(74) { sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP) }
+        assertEquals(GamePhase.PLAYING, sim.phase)
+
+        // Bring player down to 1 life with no invulnerability
+        sim.player.respawnInvulnTimer = 0f
+        sim.hitPlayer()
+        sim.player.respawnInvulnTimer = 0f
+        sim.hitPlayer()
+        assertEquals(1, sim.lives)
+        sim.player.respawnInvulnTimer = 0f
+        sim.player.shieldTimer = 0f
+
+        // Place an enemy bullet that kills the player at index 0, plus a trailing player bullet
+        // aimed at an enemy and another enemy overlapping the wingman.
+        val survivingEnemy = sim.spawnEnemy(EnemyType.ROLLING_MINE, 500f, CombatConstants.GROUND_Y)
+        survivingEnemy.hp = 5f
+        val wingmanBodyEnemy = sim.spawnEnemy(EnemyType.SCOUT_COPTER, sim.wingman.x, sim.wingman.centerY)
+        wingmanBodyEnemy.vx = 0f
+        sim.projectiles.clear()
+        sim.projectiles.add(
+            ProjectileEntity(fromPlayer = false, x = sim.player.x, y = sim.player.centerY, vx = 0f, vy = 0f, damage = 1f),
+        )
+        sim.projectiles.add(
+            ProjectileEntity(fromPlayer = true, x = survivingEnemy.x, y = survivingEnemy.centerY, vx = 0f, vy = 0f, damage = 20f),
+        )
+
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+
+        assertEquals("GAME_OVER must not be overwritten by STAGE_CLEAR", GamePhase.GAME_OVER, sim.phase)
+        assertTrue(
+            "Trailing player bullet must not hit enemy after GAME_OVER",
+            sim.enemies.any { it.id == survivingEnemy.id },
+        )
+        assertTrue(
+            "Enemy body collision loop must not damage wingman after GAME_OVER",
+            sim.wingman.isOperational,
+        )
+    }
+
+    @Test
+    fun killingEnemyDuringBossVictoryDelayDoesNotTriggerGoose() {
+        val sim = CombatSimulation(308L)
+        sim.startMission(VehicleType.HELICOPTER, PlayMode.SOLO, startStage = 1)
+
+        // Accumulate 29 kills (1 short of the 30-kill Goose threshold)
+        repeat(CombatConstants.GOOSE_KILL_THRESHOLD - 1) { idx ->
+            val e = sim.spawnEnemy(EnemyType.ROLLING_MINE, 320f + idx, CombatConstants.GROUND_Y)
+            e.hp = 5f
+            sim.projectiles.add(
+                ProjectileEntity(fromPlayer = true, x = e.x, y = e.centerY, vx = 0f, vy = 0f, damage = 10f),
+            )
+            sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+        }
+        assertFalse(sim.goose.active)
+        assertEquals(CombatConstants.GOOSE_KILL_THRESHOLD - 1, sim.killsSinceGoose)
+
+        // Spawn and defeat boss to enter bossDefeatTimer victory delay
+        EnemyAndBossAi.spawnBoss(sim.boss, sim.stageConfig)
+        sim.boss.x = 755f
+        sim.boss.y = 295f
+        val core = sim.boss.parts.first { it.isCore }
+        core.hp = 5f
+        sim.projectiles.add(
+            ProjectileEntity(
+                fromPlayer = true,
+                x = sim.boss.x + core.offsetX,
+                y = sim.boss.y + core.offsetY,
+                vx = 0f,
+                vy = 0f,
+                damage = 20f,
+            ),
+        )
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+        assertFalse(sim.boss.active)
+
+        // Kill a 30th enemy during the boss victory delay
+        val stray = sim.spawnEnemy(EnemyType.ROLLING_MINE, 420f, CombatConstants.GROUND_Y)
+        stray.hp = 5f
+        sim.projectiles.add(
+            ProjectileEntity(fromPlayer = true, x = stray.x, y = stray.centerY, vx = 0f, vy = 0f, damage = 10f),
+        )
+        sim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+
+        assertFalse("Goose must not trigger during boss defeat delay", sim.goose.active)
+    }
 }

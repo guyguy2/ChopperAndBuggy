@@ -54,6 +54,7 @@ class ChopperAndBuggyGdxGame(
     private val eventScratch = ArrayList<CombatEvent>(16)
     private var firstFrameSignaled = false
     private var lastScoreRecorded = 0
+    private var scorePersistenceInvalidated = false
 
     override fun create() {
         viewport = ExtendViewport(CombatConstants.WORLD_W, CombatConstants.WORLD_H)
@@ -115,7 +116,10 @@ class ChopperAndBuggyGdxGame(
                     engine.resume()
                 }
                 engine.sim.phase == GamePhase.GAME_OVER -> {
+                    persistScoreIfHigher()
                     engine.returnToReady()
+                    lastScoreRecorded = 0
+                    scorePersistenceInvalidated = false
                 }
             }
         }
@@ -131,6 +135,7 @@ class ChopperAndBuggyGdxGame(
                     onClickSfx = { audio.playCue(SoundCue.UI_CLICK, repository.profile.settings) },
                     onLaunchMission = { vehicle, mode ->
                         lastScoreRecorded = 0
+                        scorePersistenceInvalidated = false
                         repository.setLastVehicle(vehicle)
                         val hi = repository.profile.highScores.getFor(vehicle, mode)
                         engine.startMission(vehicle, mode, existingHighScore = hi, seed = System.nanoTime())
@@ -139,6 +144,7 @@ class ChopperAndBuggyGdxGame(
                     onNextStage = { engine.nextStage() },
                     onRetry = {
                         lastScoreRecorded = 0
+                        scorePersistenceInvalidated = false
                         val hi = repository.profile.highScores.getFor(hudModals.selectedVehicle, hudModals.selectedMode)
                         engine.startMission(hudModals.selectedVehicle, hudModals.selectedMode, existingHighScore = hi, seed = System.nanoTime())
                     },
@@ -146,6 +152,8 @@ class ChopperAndBuggyGdxGame(
                         persistScoreIfHigher()
                         audio.stopRotorLoop()
                         engine.returnToReady()
+                        lastScoreRecorded = 0
+                        scorePersistenceInvalidated = false
                     },
                     onToggleSfx = {
                         repository.updateSettings { it.copy(soundEnabled = !it.soundEnabled) }
@@ -178,6 +186,8 @@ class ChopperAndBuggyGdxGame(
                     },
                     onResetScores = {
                         repository.resetHighScores()
+                        lastScoreRecorded = engine.sim.score
+                        scorePersistenceInvalidated = true
                     },
                     onSelectVehicle = { vehicle ->
                         repository.setLastVehicle(vehicle)
@@ -221,7 +231,7 @@ class ChopperAndBuggyGdxGame(
                 effectiveReducedMotion = effectiveReducedMotion,
                 onSpawnSparks = { sx, sy -> renderer.spawnBurstSparks(sx, sy, 8) },
             )
-            if (engine.sim.score > lastScoreRecorded) {
+            if (!scorePersistenceInvalidated && engine.sim.score > lastScoreRecorded) {
                 lastScoreRecorded = engine.sim.score
                 repository.recordScore(engine.sim.player.vehicle, engine.sim.playMode, engine.sim.score)
             }
@@ -323,8 +333,11 @@ class ChopperAndBuggyGdxGame(
     }
 
     private fun persistScoreIfHigher() {
+        val phase = engine.sim.phase
+        if (scorePersistenceInvalidated || phase == GamePhase.READY || phase == GamePhase.INTRO) return
         if (engine.sim.score > 0) {
             repository.recordScore(engine.sim.player.vehicle, engine.sim.playMode, engine.sim.score)
+            lastScoreRecorded = engine.sim.score
         }
     }
 }

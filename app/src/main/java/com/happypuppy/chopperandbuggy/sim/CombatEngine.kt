@@ -7,6 +7,7 @@ package com.happypuppy.chopperandbuggy.sim
 class CombatEngine(seed: Long = 1988L) {
     val sim = CombatSimulation(seed)
     private var accumulator = 0f
+    private var pendingSecondaryJustPressed = false
     private var lastSnapshot = sim.buildHudSnapshot()
     var hudSnapshot: HudSnapshot = lastSnapshot
         private set
@@ -19,24 +20,32 @@ class CombatEngine(seed: Long = 1988L) {
         startStage: Int = 1,
     ) {
         accumulator = 0f
+        pendingSecondaryJustPressed = false
         sim.startMission(vehicle, mode, existingHighScore, seed, startStage)
         refreshSnapshot()
     }
 
     fun update(rawDt: Float, input: InputFrame) {
         if (sim.phase != GamePhase.PLAYING) return
+        if (input.secondaryJustPressed) {
+            pendingSecondaryJustPressed = true
+        }
         val dt = rawDt.coerceIn(0f, CombatConstants.MAX_RAW_DT)
         accumulator += dt
         var substeps = 0
-        var firstSubstep = true
         while (accumulator >= CombatConstants.FIXED_STEP && substeps < CombatConstants.MAX_SUBSTEPS) {
-            val frameInput = if (firstSubstep) input else input.copy(secondaryJustPressed = false)
+            val frameInput = if (pendingSecondaryJustPressed) {
+                if (input.secondaryJustPressed) input else input.copy(secondaryJustPressed = true)
+            } else {
+                if (input.secondaryJustPressed) input.copy(secondaryJustPressed = false) else input
+            }
+            pendingSecondaryJustPressed = false
             sim.stepFixed(frameInput, CombatConstants.FIXED_STEP)
             accumulator -= CombatConstants.FIXED_STEP
             substeps++
-            firstSubstep = false
             if (sim.phase != GamePhase.PLAYING) {
                 accumulator = 0f
+                pendingSecondaryJustPressed = false
                 break
             }
         }
@@ -47,6 +56,7 @@ class CombatEngine(seed: Long = 1988L) {
         if (sim.phase != GamePhase.PLAYING) return false
         sim.phase = GamePhase.PAUSED
         accumulator = 0f
+        pendingSecondaryJustPressed = false
         refreshSnapshot()
         return true
     }
@@ -55,6 +65,7 @@ class CombatEngine(seed: Long = 1988L) {
         if (sim.phase != GamePhase.PAUSED) return false
         sim.phase = GamePhase.PLAYING
         accumulator = 0f
+        pendingSecondaryJustPressed = false
         refreshSnapshot()
         return true
     }
@@ -62,13 +73,15 @@ class CombatEngine(seed: Long = 1988L) {
     fun nextStage() {
         if (sim.phase != GamePhase.STAGE_CLEAR) return
         accumulator = 0f
+        pendingSecondaryJustPressed = false
         sim.advanceToNextStage()
         refreshSnapshot()
     }
 
     fun returnToReady() {
         accumulator = 0f
-        sim.phase = GamePhase.READY
+        pendingSecondaryJustPressed = false
+        sim.resetForReady()
         refreshSnapshot()
     }
 

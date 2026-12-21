@@ -125,4 +125,107 @@ class CombatSimulationTest {
         assertTrue(splash.skip())
         assertFalse(splash.isActive)
     }
+
+    @Test
+    fun secondaryJustPressedIsLatchedAcrossZeroSubstepHighRefreshFrames() {
+        // 120 Hz Buggy jump: frame 1 accumulates half a fixed step (0 substeps), frame 2 runs 1 substep
+        val buggyEng = CombatEngine(601L)
+        buggyEng.startMission(VehicleType.BUGGY, PlayMode.SOLO, seed = 601L)
+        buggyEng.update(1f / 120f, InputFrame(secondaryHeld = true, secondaryJustPressed = true))
+        assertEquals("Frame 1 at 120 Hz should run zero substeps", 0f, buggyEng.sim.stageClock, 0.0001f)
+        buggyEng.update(1f / 120f, InputFrame(secondaryHeld = true, secondaryJustPressed = false))
+        assertFalse("Latched Buggy jump must execute on next substep", buggyEng.sim.player.grounded)
+        assertTrue("Latched Buggy jump must impart upward velocity", buggyEng.sim.player.vy > 0f)
+
+        // 120 Hz Helicopter Focus toggle
+        val heliEng = CombatEngine(602L)
+        heliEng.startMission(VehicleType.HELICOPTER, PlayMode.SOLO, seed = 602L)
+        assertFalse(heliEng.sim.player.focusing)
+        heliEng.update(1f / 120f, InputFrame(secondaryHeld = true, secondaryJustPressed = true))
+        heliEng.update(1f / 120f, InputFrame(secondaryHeld = false, secondaryJustPressed = false))
+        assertTrue("Latched Helicopter focus tap must toggle focus on next substep", heliEng.sim.player.focusing)
+
+        // Pause/resume clears latched tap so stale input does not fire later
+        heliEng.update(1f / 120f, InputFrame(secondaryHeld = true, secondaryJustPressed = true))
+        assertTrue(heliEng.pause())
+        assertTrue(heliEng.resume())
+        heliEng.update(CombatConstants.FIXED_STEP, InputFrame(secondaryHeld = false, secondaryJustPressed = false))
+        assertTrue("Pause/resume must clear pending latched secondary tap", heliEng.sim.player.focusing)
+    }
+
+    @Test
+    fun returnToReadyClearsRunScoreAndHudSnapshotScore() {
+        val eng = CombatEngine(603L)
+        eng.startMission(VehicleType.HELICOPTER, PlayMode.SOLO, existingHighScore = 0, seed = 603L)
+        val enemy = eng.sim.spawnEnemy(EnemyType.ROLLING_MINE, 320f, CombatConstants.GROUND_Y)
+        enemy.hp = 5f
+        eng.sim.projectiles.add(
+            ProjectileEntity(fromPlayer = true, x = enemy.x, y = enemy.centerY, vx = 0f, vy = 0f, damage = 20f),
+        )
+        eng.update(CombatConstants.FIXED_STEP, InputFrame())
+        assertTrue("Run score should be non-zero after destroying enemy", eng.sim.score > 0)
+        assertTrue("HUD score should reflect non-zero score", eng.hudSnapshot.score > 0)
+
+        eng.returnToReady()
+        assertEquals(GamePhase.READY, eng.sim.phase)
+        assertEquals(0, eng.sim.score)
+        assertEquals(0, eng.hudSnapshot.score)
+        assertFalse(eng.sim.isNewBest)
+        assertFalse(eng.hudSnapshot.isNewBest)
+    }
+
+    @Test
+    fun respawnAndMissionOrStageResetsClearTransientTimersAndState() {
+        // 1. Respawn resets jump buffer, coyote timer, jumpCutApplied, and fireCooldown
+        val sim = CombatSimulation(604L)
+        sim.startMission(VehicleType.BUGGY, PlayMode.SOLO, seed = 604L)
+        sim.player.respawnInvulnTimer = 0f
+        sim.player.jumpBufferTimer = 0.07f
+        sim.player.coyoteTimer = 0.05f
+        sim.player.jumpCutApplied = true
+        sim.player.fireCooldown = 0.14f
+
+        sim.hitPlayer()
+
+        assertEquals(0f, sim.player.jumpBufferTimer, 0.0001f)
+        assertEquals(0f, sim.player.coyoteTimer, 0.0001f)
+        assertFalse(sim.player.jumpCutApplied)
+        assertEquals(0f, sim.player.fireCooldown, 0.0001f)
+
+        // 2. Stage advance resets scrollOffset, animClock, events, and wingman repairTimer
+        val stageSim = CombatSimulation(605L)
+        stageSim.startMission(VehicleType.HELICOPTER, PlayMode.WINGMAN, seed = 605L)
+        repeat(30) { stageSim.stepFixed(InputFrame(fireHeld = true), CombatConstants.FIXED_STEP) }
+        WingmanAi.damageWingman(stageSim.wingman, stageSim.events)
+        assertTrue(stageSim.scrollOffset > 0f)
+        assertTrue(stageSim.player.animClock > 0f)
+        assertTrue(stageSim.wingman.animClock > 0f)
+        assertTrue(stageSim.wingman.repairTimer > 0f)
+        assertTrue(stageSim.events.isNotEmpty())
+
+        stageSim.advanceToNextStage()
+
+        assertEquals(0f, stageSim.scrollOffset, 0.0001f)
+        assertEquals(0f, stageSim.player.animClock, 0.0001f)
+        assertEquals(0f, stageSim.wingman.animClock, 0.0001f)
+        assertEquals(0f, stageSim.wingman.repairTimer, 0.0001f)
+        assertEquals(0f, stageSim.player.fireCooldown, 0.0001f)
+        assertTrue("Stage reset must clear stale events", stageSim.events.isEmpty())
+
+        // 3. Re-starting a mission on the same CombatSimulation resets nextFormationId and all state identically
+        val freshSim = CombatSimulation(606L)
+        freshSim.startMission(VehicleType.HELICOPTER, PlayMode.WINGMAN, seed = 606L)
+        stageSim.startMission(VehicleType.HELICOPTER, PlayMode.WINGMAN, seed = 606L)
+        repeat(600) {
+            freshSim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+            stageSim.stepFixed(InputFrame(), CombatConstants.FIXED_STEP)
+        }
+        assertEquals(freshSim.scrollOffset, stageSim.scrollOffset, 0.0001f)
+        assertEquals(freshSim.player.animClock, stageSim.player.animClock, 0.0001f)
+        assertEquals(freshSim.wingman.animClock, stageSim.wingman.animClock, 0.0001f)
+        assertEquals(
+            freshSim.enemies.map { it.formationId },
+            stageSim.enemies.map { it.formationId },
+        )
+    }
 }
