@@ -1,4 +1,6 @@
-Chopper & Buggy 1.1.1:
-- Turned Helicopter Focus into a tap-to-toggle control with full LVL 1-3 barrel convergence and scaling
-- Added Focus active glow ring and forward sightline feedback while locked forward
-- Cleaned up Buggy visuals by removing the cyan aiming reticle dots
+Chopper & Buggy 1.1.2:
+- Fixed a crash when defeating a boss with enemy shots in flight
+- Improved Jump and Focus tap responsiveness on 90/120 Hz screens
+- Added display cutout safe-area spacing and larger 48dp touch targets
+- Fixed high-score reset persistence, How To Play text layout, and splash fade-out
+- Smoother frame pacing, Android 16 support, and accessibility polish

@@ -22,7 +22,7 @@ See `short_desc.txt`.
 ### Full description (2,261 / 4,000 chars)
 See `full_desc.txt`.
 
-### Release notes for `1.1.1 (3)` (~278 / 500 chars)
+### Release notes for `1.1.2 (4)` (~377 / 500 chars)
 See `release_notes.txt`.
 
 ---
