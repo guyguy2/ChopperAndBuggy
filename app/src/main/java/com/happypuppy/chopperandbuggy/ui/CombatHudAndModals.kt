@@ -841,8 +841,8 @@ class CombatHudAndModals(
 
         val font = sprites.uiFont
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CHOPPER & BUGGY", centerX, top - 172f, 0.68f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  |  HappyPuppyApps", centerX, top - 208f, 0.44f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", centerX, top - 253f, 0.42f, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  |  Happy Puppy Apps", centerX, top - 208f, 0.44f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline - Ad-free - No data collected", centerX, top - 253f, 0.42f, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Air-Ground Arcade Action  |  MIT License", centerX, top - 304f, 0.40f, GameUiPalette.TEXT_SECONDARY)
         font.data.setScale(1f)
         batch.end()
