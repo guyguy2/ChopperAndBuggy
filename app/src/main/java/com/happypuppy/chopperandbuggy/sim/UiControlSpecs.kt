@@ -175,6 +175,8 @@ object UiControlSpecs {
     const val CONFIRM_BODY_SCALE = 0.44f
     const val CONFIRM_BTN_W = 148f
     const val CONFIRM_BTN_H = 52f
+    const val CONFIRM_BTN_LABEL_SCALE = 0.50f
+    const val CONFIRM_BTN_ICON_GAP = 10f
 
     const val ABOUT_CARD_W = 490f
     const val ABOUT_TRUST_PILL_W = 360f
@@ -183,6 +185,8 @@ object UiControlSpecs {
     const val ABOUT_FOOTER_SCALE = 0.45f
     const val ABOUT_BTN_W = 156f
     const val ABOUT_BTN_H = 50f
+    const val ABOUT_BTN_LABEL_SCALE = 0.50f
+    const val ABOUT_BTN_ICON_GAP = 10f
 
     const val HOW_TO_CARD_W = 780f
     const val HOW_TO_CARD_PAD_X = 28f

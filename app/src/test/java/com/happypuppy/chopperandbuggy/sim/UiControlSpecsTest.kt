@@ -238,6 +238,10 @@ class UiControlSpecsTest {
         val confirmBodyW = measureArcadeTextWidth("Clears all Wasp-9 & Duster-4 records.", UiControlSpecs.CONFIRM_BODY_SCALE)
         assertTrue("Confirm title ($confirmTitleW) exceeds card inner width ($confirmInnerW)", confirmTitleW <= confirmInnerW)
         assertTrue("Confirm body ($confirmBodyW) exceeds card inner width ($confirmInnerW)", confirmBodyW <= confirmInnerW)
+        val resetContentW = 20f + UiControlSpecs.CONFIRM_BTN_ICON_GAP + measureArcadeTextWidth("RESET", UiControlSpecs.CONFIRM_BTN_LABEL_SCALE)
+        val cancelContentW = 18f + UiControlSpecs.CONFIRM_BTN_ICON_GAP + measureArcadeTextWidth("CANCEL", UiControlSpecs.CONFIRM_BTN_LABEL_SCALE)
+        assertTrue("Confirm RESET icon+label ($resetContentW) exceeds button width (${UiControlSpecs.CONFIRM_BTN_W})", resetContentW <= UiControlSpecs.CONFIRM_BTN_W - 20f)
+        assertTrue("Confirm CANCEL icon+label ($cancelContentW) exceeds button width (${UiControlSpecs.CONFIRM_BTN_W})", cancelContentW <= UiControlSpecs.CONFIRM_BTN_W - 20f)
 
         // About modal
         assertTrue("ABOUT_TRUST_SCALE must be in 0.45..0.46", UiControlSpecs.ABOUT_TRUST_SCALE in 0.45f..0.46f)
@@ -250,6 +254,8 @@ class UiControlSpecsTest {
         assertTrue("About version ($aboutVersionW) exceeds card inner width ($aboutInnerW)", aboutVersionW <= aboutInnerW)
         assertTrue("About trust copy ($aboutTrustW) exceeds trust pill inner width ($trustPillInnerW)", aboutTrustW <= trustPillInnerW)
         assertTrue("About footer ($aboutFooterW) exceeds card inner width ($aboutInnerW)", aboutFooterW <= aboutInnerW)
+        val rateContentW = 22f + UiControlSpecs.ABOUT_BTN_ICON_GAP + measureArcadeTextWidth("RATE", UiControlSpecs.ABOUT_BTN_LABEL_SCALE)
+        assertTrue("About RATE icon+label ($rateContentW) exceeds button width (${UiControlSpecs.ABOUT_BTN_W})", rateContentW <= UiControlSpecs.ABOUT_BTN_W - 20f)
     }
 
     @Test
@@ -298,11 +304,14 @@ class UiControlSpecsTest {
             "\"RESET SCORES\"",
             "\"RATE ON PLAY\"",
             "\"DONE\"",
-            "\"CANCEL\"",
             "\"BACK\"",
         )
         for (legacy in legacyHudLabels) {
             assertFalse("Legacy button label $legacy still present in CombatHudAndModals.kt", hudSrc.contains(legacy))
+        }
+        // Tier 3 safety & store link labels paired with icons on Confirm Reset and About modals
+        for (required in listOf("\"RESET\"", "\"CANCEL\"", "\"RATE\"")) {
+            assertTrue("Expected Tier 3 label $required paired with icon in CombatHudAndModals.kt", hudSrc.contains(required))
         }
 
         val legacyTouchLabels = listOf("\"FIRE\"", "\"AUTO\"", "\"JUMP\"", "\"FOCUS\"")

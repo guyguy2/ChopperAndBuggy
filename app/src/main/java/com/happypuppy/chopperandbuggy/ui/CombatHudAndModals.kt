@@ -791,19 +791,36 @@ class CombatHudAndModals(
         val pYes = isRectPressed(confirmResetYesRect, pressActive, pressX, pressY)
         val pCancel = isRectPressed(confirmResetCancelRect, pressActive, pressX, pressY)
 
+        val font = sprites.uiFont
+        val btnLabelScale = UiControlSpecs.CONFIRM_BTN_LABEL_SCALE
+        val btnIconGap = UiControlSpecs.CONFIRM_BTN_ICON_GAP
+        val resetIconW = 20f
+        val cancelIconW = 18f
+        font.data.setScale(btnLabelScale)
+        layout.setText(font, "RESET")
+        val resetLabelW = layout.width
+        layout.setText(font, "CANCEL")
+        val cancelLabelW = layout.width
+        val resetGroupW = resetIconW + btnIconGap + resetLabelW
+        val cancelGroupW = cancelIconW + btnIconGap + cancelLabelW
+        val resetStartX = confirmResetYesRect.x + (btnW - resetGroupW) * 0.5f
+        val cancelStartX = confirmResetCancelRect.x + (btnW - cancelGroupW) * 0.5f
+        val btnCenterY = confirmResetYesRect.y + btnH * 0.5f
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         val yesBg = GameUiPrimitives.drawButtonFramed(shapes, confirmResetYesRect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_DANGER, 14f, pYes)
-        UiIcons.drawTrashIcon(shapes, confirmResetYesRect.x + btnW * 0.5f, confirmResetYesRect.y + btnH * 0.5f, GameUiPalette.ACCENT_DANGER, yesBg, 1.12f)
+        UiIcons.drawTrashIcon(shapes, resetStartX + resetIconW * 0.5f, btnCenterY, GameUiPalette.ACCENT_DANGER, yesBg, 0.90f)
 
         GameUiPrimitives.drawButtonFramed(shapes, confirmResetCancelRect, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.ACCENT_PRIMARY, 14f, pCancel)
-        UiIcons.drawCloseIcon(shapes, confirmResetCancelRect.x + btnW * 0.5f, confirmResetCancelRect.y + btnH * 0.5f, GameUiPalette.BG_CANVAS, 1.12f)
+        UiIcons.drawCloseIcon(shapes, cancelStartX + cancelIconW * 0.5f, btnCenterY, GameUiPalette.BG_CANVAS, 0.90f)
         shapes.end()
 
         batch.begin()
-        val font = sprites.uiFont
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET HIGH SCORES?", centerX, top - 48f, UiControlSpecs.CONFIRM_TITLE_SCALE, GameUiPalette.ACCENT_DANGER)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Clears all Wasp-9 & Duster-4 records.", centerX, top - 102f, UiControlSpecs.CONFIRM_BODY_SCALE, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "RESET", resetStartX + resetIconW + btnIconGap, btnCenterY, btnLabelScale, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "CANCEL", cancelStartX + cancelIconW + btnIconGap, btnCenterY, btnLabelScale, GameUiPalette.BG_CANVAS)
         font.data.setScale(1f)
         batch.end()
     }
@@ -834,13 +851,23 @@ class CombatHudAndModals(
         val pRate = isRectPressed(aboutRateBtnRect, pressActive, pressX, pressY)
         val pBack = isRectPressed(closeSubModalBtnRect, pressActive, pressX, pressY)
 
+        val font = sprites.uiFont
+        val rateLabelScale = UiControlSpecs.ABOUT_BTN_LABEL_SCALE
+        val rateIconGap = UiControlSpecs.ABOUT_BTN_ICON_GAP
+        val rateIconW = 22f
+        font.data.setScale(rateLabelScale)
+        layout.setText(font, "RATE")
+        val rateGroupW = rateIconW + rateIconGap + layout.width
+        val rateStartX = aboutRateBtnRect.x + (btnW - rateGroupW) * 0.5f
+        val rateCenterY = aboutRateBtnRect.y + btnH * 0.5f
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         val pillW = UiControlSpecs.ABOUT_TRUST_PILL_W
         GameUiPrimitives.drawRoundedRectFilled(shapes, centerX - pillW * 0.5f, top - 270f, pillW, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
 
         GameUiPrimitives.drawButtonFramed(shapes, aboutRateBtnRect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_WARN, 14f, pRate)
-        UiIcons.drawStarIcon(shapes, aboutRateBtnRect.x + btnW * 0.5f, aboutRateBtnRect.y + btnH * 0.5f, GameUiPalette.ACCENT_WARN, 1.10f)
+        UiIcons.drawStarIcon(shapes, rateStartX + rateIconW * 0.5f, rateCenterY, GameUiPalette.ACCENT_WARN, 0.88f)
 
         GameUiPrimitives.drawButtonFramed(shapes, closeSubModalBtnRect, GameUiPalette.ACCENT_PRIMARY, GameUiPalette.ACCENT_PRIMARY, 14f, pBack)
         UiIcons.drawBackArrowIcon(shapes, closeSubModalBtnRect.x + btnW * 0.5f, closeSubModalBtnRect.y + btnH * 0.5f, GameUiPalette.BG_CANVAS, 1.12f)
@@ -850,11 +877,11 @@ class CombatHudAndModals(
         batch.setColor(1f, 1f, 1f, 1f)
         batch.draw(sprites.happyPuppyLogo, centerX - 52f, top - 144f, 104f, 104f)
 
-        val font = sprites.uiFont
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CHOPPER & BUGGY", centerX, top - 172f, 0.68f, GameUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  |  Happy Puppy Apps", centerX, top - 208f, UiControlSpecs.ABOUT_VERSION_SCALE, GameUiPalette.TEXT_SECONDARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline - Ad-free - No data collected", centerX, top - 253f, UiControlSpecs.ABOUT_TRUST_SCALE, GameUiPalette.ACCENT_SUCCESS)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Air-Ground Arcade Action  |  MIT License", centerX, top - 304f, UiControlSpecs.ABOUT_FOOTER_SCALE, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawLeftText(batch, font, layout, "RATE", rateStartX + rateIconW + rateIconGap, rateCenterY, rateLabelScale, GameUiPalette.ACCENT_WARN)
         font.data.setScale(1f)
         batch.end()
     }
