@@ -90,8 +90,9 @@ object UiControlSpecs {
     const val HUD_SHIELD_BAR_X_OFFSET = HUD_SHIELD_ICON_X_OFFSET + 12f
     const val HUD_SHIELD_BAR_W = 78f
     const val HUD_ALERT_BAR_X_OFFSET = 550f
-    const val HUD_ALERT_BAR_W = 140f
+    const val HUD_ALERT_BAR_W = 172f
     const val HUD_ALERT_ICON_X_OFFSET = HUD_ALERT_BAR_X_OFFSET - 14f
+    const val HUD_ALERT_LABEL_SCALE = 0.42f
     const val HUD_WARNING_ICON_HALF_W = 7.6f
     const val TOUCH_FIRE_RADIUS = 46f
     const val TOUCH_SECONDARY_RADIUS = 38f
@@ -134,8 +135,12 @@ object UiControlSpecs {
     const val TITLE_CARD_W = 760f
     const val TITLE_VEHICLE_CARD_W = 340f
     const val TITLE_VEHICLE_CARD_H = 166f
+    const val TITLE_UNIT_NAME_SCALE = 0.52f
+    const val TITLE_UNIT_DESC_SCALE = 0.44f
+    const val TITLE_UNIT_BEST_SCALE = 0.44f
     const val TITLE_MODE_TOGGLE_W = 268f
     const val TITLE_MODE_TOGGLE_H = 48f
+    const val TITLE_MODE_TEXT_SCALE = 0.50f
     const val TITLE_ACTION_H = 52f
     const val TITLE_LAUNCH_W = 216f
     const val TITLE_SIDE_ICON_W = 72f
@@ -149,26 +154,39 @@ object UiControlSpecs {
     const val GAME_OVER_BTN_W = 144f
     const val GAME_OVER_BTN_H = 56f
 
-    const val SETTINGS_CARD_W = 740f
+    const val SETTINGS_CARD_W = 820f
     const val SETTINGS_CARD_H = 388f
-    const val SETTINGS_ROW_W = 336f
+    const val SETTINGS_ROW_W = 376f
     const val SETTINGS_ROW_H = 56f
     const val SETTINGS_ROW_PITCH = 68f
     const val SETTINGS_COL_GAP = 16f
+    const val SETTINGS_ROW_LABEL_X_OFFSET = 48f
+    const val SETTINGS_ROW_RIGHT_PAD = 14f
+    const val SETTINGS_TOGGLE_W = 48f
+    const val SETTINGS_ROW_LABEL_SCALE = 0.52f
+    const val SETTINGS_ROW_VALUE_SCALE = 0.50f
     const val SETTINGS_FOOTER_H = 50f
     const val SETTINGS_RESET_W = 112f
     const val SETTINGS_ABOUT_W = 112f
     const val SETTINGS_DONE_W = 160f
 
+    const val CONFIRM_CARD_W = 410f
+    const val CONFIRM_TITLE_SCALE = 0.66f
+    const val CONFIRM_BODY_SCALE = 0.44f
     const val CONFIRM_BTN_W = 148f
     const val CONFIRM_BTN_H = 52f
 
+    const val ABOUT_CARD_W = 490f
+    const val ABOUT_TRUST_PILL_W = 360f
+    const val ABOUT_VERSION_SCALE = 0.46f
+    const val ABOUT_TRUST_SCALE = 0.46f
+    const val ABOUT_FOOTER_SCALE = 0.45f
     const val ABOUT_BTN_W = 156f
     const val ABOUT_BTN_H = 50f
 
-    const val HOW_TO_CARD_W = 700f
+    const val HOW_TO_CARD_W = 780f
     const val HOW_TO_CARD_PAD_X = 28f
-    const val HOW_TO_TEXT_SCALE = 0.39f
+    const val HOW_TO_TEXT_SCALE = 0.44f
     const val HOW_TO_CLOSE_W = 136f
     const val HOW_TO_CLOSE_H = 50f
 

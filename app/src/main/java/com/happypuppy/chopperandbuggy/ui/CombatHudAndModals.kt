@@ -191,8 +191,8 @@ class CombatHudAndModals(
             val ratio = if (hud.bossActive) hud.bossHpRatio else hud.gooseHpRatio
             val alertColor = if (hud.bossActive) GameUiPalette.ACCENT_DANGER else GameUiPalette.ACCENT_WARN
             UiIcons.drawWarningIcon(shapes, alertIconX, hudY + 25f, alertColor, GameUiPalette.SURFACE_HUD, 1.0f)
-            GameUiPrimitives.drawRoundedRectFilled(shapes, alertBarX, hudY + 14f, UiControlSpecs.HUD_ALERT_BAR_W, 14f, 6f, GameUiPalette.SURFACE_ELEVATED)
-            GameUiPrimitives.drawRoundedRectFilled(shapes, alertBarX + 2f, hudY + 16f, (UiControlSpecs.HUD_ALERT_BAR_W - 4f) * ratio, 10f, 5f, GameUiPalette.ACCENT_DANGER)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, alertBarX, hudY + 11f, UiControlSpecs.HUD_ALERT_BAR_W, 14f, 6f, GameUiPalette.SURFACE_ELEVATED)
+            GameUiPrimitives.drawRoundedRectFilled(shapes, alertBarX + 2f, hudY + 13f, (UiControlSpecs.HUD_ALERT_BAR_W - 4f) * ratio, 10f, 5f, GameUiPalette.ACCENT_DANGER)
         } else if (hud.gooseWarning) {
             UiIcons.drawWarningIcon(shapes, alertIconX, hudY + 26f, GameUiPalette.ACCENT_WARN, GameUiPalette.SURFACE_HUD, 1.05f)
         }
@@ -247,9 +247,9 @@ class CombatHudAndModals(
         if (hud.gooseWarning) {
             GameUiPrimitives.drawLeftText(batch, font, layout, "GOOSE!", alertBarX, rowY, 0.46f, GameUiPalette.ACCENT_WARN)
         } else if (hud.bossActive) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, hud.bossName, alertBarX, hudY + 39f, 0.34f, GameUiPalette.TEXT_PRIMARY)
+            GameUiPrimitives.drawLeftText(batch, font, layout, hud.bossName, alertBarX, hudY + 39f, UiControlSpecs.HUD_ALERT_LABEL_SCALE, GameUiPalette.TEXT_PRIMARY)
         } else if (hud.gooseActive) {
-            GameUiPrimitives.drawLeftText(batch, font, layout, "THE GOOSE", alertBarX, hudY + 39f, 0.34f, GameUiPalette.ACCENT_WARN)
+            GameUiPrimitives.drawLeftText(batch, font, layout, "THE GOOSE", alertBarX, hudY + 39f, UiControlSpecs.HUD_ALERT_LABEL_SCALE, GameUiPalette.ACCENT_WARN)
         }
 
         // Lives icon (vehicle sprite + multiplier)
@@ -389,22 +389,22 @@ class CombatHudAndModals(
         // Heli Card Content
         batch.setColor(1f, 1f, 1f, 1f)
         drawPreviewSprite(batch, sprites.heli2, heliCardRect.x + heliCardRect.w * 0.5f, heliCardRect.y + 114f, 118f)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "WASP-9 HELICOPTER", heliCardRect.x + heliCardRect.w * 0.5f, heliCardRect.y + 66f, 0.48f, GameUiPalette.ACCENT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "8-Way Flight + Focus Stream", heliCardRect.x + heliCardRect.w * 0.5f, heliCardRect.y + 42f, 0.38f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST ${highScores.getFor(VehicleType.HELICOPTER, selectedMode)}", heliCardRect.x + heliCardRect.w * 0.5f, heliCardRect.y + 20f, 0.40f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "WASP-9 HELICOPTER", heliCardRect.x + heliCardRect.w * 0.5f, heliCardRect.y + 66f, UiControlSpecs.TITLE_UNIT_NAME_SCALE, GameUiPalette.ACCENT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "8-Way Flight + Focus Stream", heliCardRect.x + heliCardRect.w * 0.5f, heliCardRect.y + 42f, UiControlSpecs.TITLE_UNIT_DESC_SCALE, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST ${highScores.getFor(VehicleType.HELICOPTER, selectedMode)}", heliCardRect.x + heliCardRect.w * 0.5f, heliCardRect.y + 20f, UiControlSpecs.TITLE_UNIT_BEST_SCALE, GameUiPalette.TEXT_PRIMARY)
 
         // Buggy Card Content
         drawPreviewSprite(batch, sprites.buggy1, buggyCardRect.x + buggyCardRect.w * 0.5f, buggyCardRect.y + 110f, 88f)
         drawPreviewSprite(batch, sprites.buggyTurret, buggyCardRect.x + buggyCardRect.w * 0.5f + 19f, buggyCardRect.y + 118f, 34f, 0f)
         drawPreviewSprite(batch, sprites.buggyTurret, buggyCardRect.x + buggyCardRect.w * 0.5f - 2f, buggyCardRect.y + 134f, 44f, CombatConstants.BUGGY_TURRET_ANGLE_DEG)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "DUSTER-4 BUGGY", buggyCardRect.x + buggyCardRect.w * 0.5f, buggyCardRect.y + 66f, 0.48f, GameUiPalette.ACCENT_WARN)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Variable Jump + Dual 0/45-Deg Fire", buggyCardRect.x + buggyCardRect.w * 0.5f, buggyCardRect.y + 42f, 0.38f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST ${highScores.getFor(VehicleType.BUGGY, selectedMode)}", buggyCardRect.x + buggyCardRect.w * 0.5f, buggyCardRect.y + 20f, 0.40f, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "DUSTER-4 BUGGY", buggyCardRect.x + buggyCardRect.w * 0.5f, buggyCardRect.y + 66f, UiControlSpecs.TITLE_UNIT_NAME_SCALE, GameUiPalette.ACCENT_WARN)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Variable Jump + Dual 0/45-Deg Fire", buggyCardRect.x + buggyCardRect.w * 0.5f, buggyCardRect.y + 42f, UiControlSpecs.TITLE_UNIT_DESC_SCALE, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "BEST ${highScores.getFor(VehicleType.BUGGY, selectedMode)}", buggyCardRect.x + buggyCardRect.w * 0.5f, buggyCardRect.y + 20f, UiControlSpecs.TITLE_UNIT_BEST_SCALE, GameUiPalette.TEXT_PRIMARY)
 
         // Concise mode text (kept because Solo vs AI Wingman is clearer paired with the formation icon)
         val modeText = if (selectedMode == PlayMode.SOLO) "SOLO" else "+ AI WINGMAN"
         val modeColor = if (selectedMode == PlayMode.WINGMAN) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.TEXT_PRIMARY
-        GameUiPrimitives.drawCenteredText(batch, font, layout, modeText, centerX, modeToggleRect.y + modeToggleRect.h * 0.5f, 0.46f, modeColor)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, modeText, centerX, modeToggleRect.y + modeToggleRect.h * 0.5f, UiControlSpecs.TITLE_MODE_TEXT_SCALE, modeColor)
         font.data.setScale(1f)
         batch.end()
     }
@@ -731,7 +731,16 @@ class CombatHudAndModals(
         drawSettingRowLabel(batch, font, musicRowRect, "MUSIC")
         if (settings.musicMode != MusicMode.OFF) {
             val musicLabel = if (settings.musicMode == MusicMode.FULL_ARCADE) "FULL ARCADE" else "AMIGA CLASSIC"
-            GameUiPrimitives.drawRightText(batch, font, layout, musicLabel, musicRowRect.x + rowW - 14f, musicRowRect.y + rowH * 0.5f, 0.36f, GameUiPalette.ACCENT_PRIMARY)
+            GameUiPrimitives.drawRightText(
+                batch,
+                font,
+                layout,
+                musicLabel,
+                musicRowRect.x + rowW - UiControlSpecs.SETTINGS_ROW_RIGHT_PAD,
+                musicRowRect.y + rowH * 0.5f,
+                UiControlSpecs.SETTINGS_ROW_VALUE_SCALE,
+                GameUiPalette.ACCENT_PRIMARY,
+            )
         }
         drawSettingRowLabel(batch, font, hapticsRowRect, "HAPTICS")
         drawSettingRowLabel(batch, font, autoFireRowRect, "AUTO-FIRE")
@@ -741,9 +750,9 @@ class CombatHudAndModals(
             font,
             layout,
             if (wingmanDefault) "+ AI WINGMAN" else "SOLO",
-            defaultModeRowRect.x + rowW - 14f,
+            defaultModeRowRect.x + rowW - UiControlSpecs.SETTINGS_ROW_RIGHT_PAD,
             defaultModeRowRect.y + rowH * 0.5f,
-            0.36f,
+            UiControlSpecs.SETTINGS_ROW_VALUE_SCALE,
             if (wingmanDefault) GameUiPalette.ACCENT_SUCCESS else GameUiPalette.ACCENT_PRIMARY,
         )
         drawSettingRowLabel(
@@ -751,7 +760,6 @@ class CombatHudAndModals(
             font,
             reducedMotionRowRect,
             if (sysRm) "REDUCED MOTION (SYS)" else "REDUCED MOTION",
-            scale = if (sysRm) 0.34f else 0.38f,
         )
         font.data.setScale(1f)
         batch.end()
@@ -769,7 +777,8 @@ class CombatHudAndModals(
         pressX: Float,
         pressY: Float,
     ) {
-        cardRect.set(centerX - 205f, bottomY + 135f, 410f, 244f)
+        val cardW = UiControlSpecs.CONFIRM_CARD_W
+        cardRect.set(centerX - cardW * 0.5f, bottomY + 135f, cardW, 244f)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect, GameUiPalette.ACCENT_DANGER)
 
         val top = cardRect.y + cardRect.h
@@ -793,8 +802,8 @@ class CombatHudAndModals(
 
         batch.begin()
         val font = sprites.uiFont
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET HIGH SCORES?", centerX, top - 48f, 0.60f, GameUiPalette.ACCENT_DANGER)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Clears all Wasp-9 & Duster-4 records.", centerX, top - 102f, 0.42f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "RESET HIGH SCORES?", centerX, top - 48f, UiControlSpecs.CONFIRM_TITLE_SCALE, GameUiPalette.ACCENT_DANGER)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Clears all Wasp-9 & Duster-4 records.", centerX, top - 102f, UiControlSpecs.CONFIRM_BODY_SCALE, GameUiPalette.TEXT_SECONDARY)
         font.data.setScale(1f)
         batch.end()
     }
@@ -811,7 +820,8 @@ class CombatHudAndModals(
         pressX: Float,
         pressY: Float,
     ) {
-        cardRect.set(centerX - 245f, bottomY + 70f, 490f, 398f)
+        val cardW = UiControlSpecs.ABOUT_CARD_W
+        cardRect.set(centerX - cardW * 0.5f, bottomY + 70f, cardW, 398f)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, cardRect)
 
         val top = cardRect.y + cardRect.h
@@ -826,7 +836,8 @@ class CombatHudAndModals(
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
-        GameUiPrimitives.drawRoundedRectFilled(shapes, centerX - 180f, top - 270f, 360f, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
+        val pillW = UiControlSpecs.ABOUT_TRUST_PILL_W
+        GameUiPrimitives.drawRoundedRectFilled(shapes, centerX - pillW * 0.5f, top - 270f, pillW, 34f, 17f, GameUiPalette.SURFACE_ELEVATED)
 
         GameUiPrimitives.drawButtonFramed(shapes, aboutRateBtnRect, GameUiPalette.SURFACE_ELEVATED, GameUiPalette.ACCENT_WARN, 14f, pRate)
         UiIcons.drawStarIcon(shapes, aboutRateBtnRect.x + btnW * 0.5f, aboutRateBtnRect.y + btnH * 0.5f, GameUiPalette.ACCENT_WARN, 1.10f)
@@ -841,9 +852,9 @@ class CombatHudAndModals(
 
         val font = sprites.uiFont
         GameUiPrimitives.drawCenteredText(batch, font, layout, "CHOPPER & BUGGY", centerX, top - 172f, 0.68f, GameUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  |  Happy Puppy Apps", centerX, top - 208f, 0.44f, GameUiPalette.TEXT_SECONDARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline - Ad-free - No data collected", centerX, top - 253f, 0.42f, GameUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Air-Ground Arcade Action  |  MIT License", centerX, top - 304f, 0.40f, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "v${buildInfo.versionName} (${buildInfo.versionCode})  |  Happy Puppy Apps", centerX, top - 208f, UiControlSpecs.ABOUT_VERSION_SCALE, GameUiPalette.TEXT_SECONDARY)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline - Ad-free - No data collected", centerX, top - 253f, UiControlSpecs.ABOUT_TRUST_SCALE, GameUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "16-Bit Air-Ground Arcade Action  |  MIT License", centerX, top - 304f, UiControlSpecs.ABOUT_FOOTER_SCALE, GameUiPalette.TEXT_SECONDARY)
         font.data.setScale(1f)
         batch.end()
     }
@@ -1031,8 +1042,17 @@ class CombatHudAndModals(
         font: com.badlogic.gdx.graphics.g2d.BitmapFont,
         rect: HitRect,
         label: String,
-        scale: Float = 0.39f,
+        scale: Float = UiControlSpecs.SETTINGS_ROW_LABEL_SCALE,
     ) {
-        GameUiPrimitives.drawLeftText(batch, font, layout, label, rect.x + 48f, rect.y + rect.h * 0.5f, scale, GameUiPalette.TEXT_PRIMARY)
+        GameUiPrimitives.drawLeftText(
+            batch,
+            font,
+            layout,
+            label,
+            rect.x + UiControlSpecs.SETTINGS_ROW_LABEL_X_OFFSET,
+            rect.y + rect.h * 0.5f,
+            scale,
+            GameUiPalette.TEXT_PRIMARY,
+        )
     }
 }

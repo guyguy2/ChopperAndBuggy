@@ -94,28 +94,162 @@ class UiControlSpecsTest {
         assertTrue("Pause button must stay below safe top edge", UiControlSpecs.pauseButtonY(bounds.topY) + UiControlSpecs.HUD_PAUSE_H <= bounds.topY)
     }
 
-    @Test
-    fun tacticalBriefingLinesFitWithinHowToPlayCardUsingArcadeFontMetrics() {
+    private data class GlyphMetric(val width: Int, val xOffset: Int, val xAdvance: Int)
+
+    private val arcadeFontMetrics: Map<Int, GlyphMetric> by lazy {
         val fontFile = File(repoRoot, "app/src/main/assets/fonts/arcade_ui.fnt")
         assertTrue("arcade_ui.fnt must exist", fontFile.exists())
-        val advanceMap = HashMap<Int, Int>()
-        val charLineRegex = Regex("""char id=(\d+)\s+.*xadvance=(-?\d+)""")
+        val map = HashMap<Int, GlyphMetric>()
+        val charLineRegex = Regex("""char id=(\d+)\s+.*width=(\d+)\s+.*xoffset=(-?\d+)\s+.*xadvance=(-?\d+)""")
         for (line in fontFile.readLines()) {
             val match = charLineRegex.find(line) ?: continue
-            advanceMap[match.groupValues[1].toInt()] = match.groupValues[2].toInt()
+            map[match.groupValues[1].toInt()] = GlyphMetric(
+                width = match.groupValues[2].toInt(),
+                xOffset = match.groupValues[3].toInt(),
+                xAdvance = match.groupValues[4].toInt(),
+            )
         }
+        assertTrue("Expected parsed glyphs from arcade_ui.fnt", map.size >= 90)
+        map
+    }
+
+    private fun measureArcadeTextWidth(text: String, scale: Float): Float {
+        if (text.isEmpty()) return 0f
+        var total = 0
+        for (i in text.indices) {
+            val m = arcadeFontMetrics[text[i].code] ?: GlyphMetric(10, 0, 10)
+            total += if (i == text.lastIndex) maxOf(m.xAdvance, m.width + m.xOffset) else m.xAdvance
+        }
+        return total * scale
+    }
+
+    @Test
+    fun tacticalBriefingLinesFitWithinHowToPlayCardUsingArcadeFontMetrics() {
+        assertTrue("HOW_TO_TEXT_SCALE must be >= 0.44f", UiControlSpecs.HOW_TO_TEXT_SCALE >= 0.44f)
+        assertTrue("HOW_TO_CARD_W must fit inside WORLD_W with side margins", UiControlSpecs.HOW_TO_CARD_W <= CombatConstants.WORLD_W - 80f)
         val maxInnerWidth = UiControlSpecs.HOW_TO_CARD_W - UiControlSpecs.HOW_TO_CARD_PAD_X * 2f
         val scale = UiControlSpecs.HOW_TO_TEXT_SCALE
         for (briefing in UiControlSpecs.HOW_TO_BRIEFING_LINES) {
-            var width = 0f
-            for (ch in briefing) {
-                width += (advanceMap[ch.code] ?: 10) * scale
-            }
+            val width = measureArcadeTextWidth(briefing, scale)
             assertTrue(
                 "Tactical briefing line overflows card inner width ($width > $maxInnerWidth): $briefing",
                 width + 2f <= maxInnerWidth,
             )
         }
+    }
+
+    @Test
+    fun settingsRowsLabelsAndValuesFitWithinWidenedSettingsCard() {
+        val cardW = UiControlSpecs.SETTINGS_CARD_W
+        val rowW = UiControlSpecs.SETTINGS_ROW_W
+        val colGap = UiControlSpecs.SETTINGS_COL_GAP
+        val labelScale = UiControlSpecs.SETTINGS_ROW_LABEL_SCALE
+        val valueScale = UiControlSpecs.SETTINGS_ROW_VALUE_SCALE
+
+        assertTrue("SETTINGS_CARD_W must fit inside WORLD_W", cardW <= CombatConstants.WORLD_W - 80f)
+        val sideMargin = (cardW - (rowW * 2f + colGap)) * 0.5f
+        assertTrue("Settings two-column grid must fit inside card with >= 20u side margins (got $sideMargin)", sideMargin >= 20f)
+        assertTrue("SETTINGS_ROW_LABEL_SCALE must be in 0.50..0.54", labelScale in 0.50f..0.54f)
+        assertTrue("SETTINGS_ROW_VALUE_SCALE must be in 0.48..0.50", valueScale in 0.48f..0.50f)
+
+        val toggleLeftInRow = rowW - UiControlSpecs.SETTINGS_ROW_RIGHT_PAD - UiControlSpecs.SETTINGS_TOGGLE_W
+        val maxToggleLabelW = toggleLeftInRow - UiControlSpecs.SETTINGS_ROW_LABEL_X_OFFSET
+        val toggleLabels = listOf(
+            "SOUND EFFECTS",
+            "HAPTICS",
+            "AUTO-FIRE",
+            "REDUCED MOTION",
+            "REDUCED MOTION (SYS)",
+        )
+        for (label in toggleLabels) {
+            val w = measureArcadeTextWidth(label, labelScale)
+            assertTrue(
+                "Settings toggle row label '$label' ($w) must clear toggle switch ($maxToggleLabelW) by >= 20u",
+                maxToggleLabelW - w >= 20f,
+            )
+        }
+
+        val valueSpan = rowW - UiControlSpecs.SETTINGS_ROW_LABEL_X_OFFSET - UiControlSpecs.SETTINGS_ROW_RIGHT_PAD
+        val labelValuePairs = listOf(
+            "MUSIC" to "FULL ARCADE",
+            "MUSIC" to "AMIGA CLASSIC",
+            "LAUNCH MODE" to "SOLO",
+            "LAUNCH MODE" to "+ AI WINGMAN",
+        )
+        for ((label, value) in labelValuePairs) {
+            val lw = measureArcadeTextWidth(label, labelScale)
+            val vw = measureArcadeTextWidth(value, valueScale)
+            val gap = valueSpan - lw - vw
+            assertTrue(
+                "Settings row '$label' ($lw) + '$value' ($vw) gap ($gap) must be >= 20u inside $valueSpan",
+                gap >= 20f,
+            )
+        }
+    }
+
+    @Test
+    fun hudBossAndGooseLabelsFitAboveAlertBarAndClearLivesIndicator() {
+        val labelScale = UiControlSpecs.HUD_ALERT_LABEL_SCALE
+        assertTrue("HUD_ALERT_LABEL_SCALE must be in 0.40..0.42", labelScale in 0.40f..0.42f)
+
+        val alertLabels = BossType.entries.map { it.displayName } + "THE GOOSE"
+        val livesLeft16x9 = UiControlSpecs.pauseButtonX(CombatConstants.WORLD_W) - 94f - 4f
+        for (label in alertLabels) {
+            val w = measureArcadeTextWidth(label, labelScale)
+            assertTrue(
+                "HUD alert label '$label' width ($w) must fit above HUD_ALERT_BAR_W (${UiControlSpecs.HUD_ALERT_BAR_W})",
+                w <= UiControlSpecs.HUD_ALERT_BAR_W,
+            )
+            val labelRight = UiControlSpecs.HUD_ALERT_BAR_X_OFFSET + w
+            assertTrue(
+                "HUD alert label '$label' right ($labelRight) must clear 16:9 lives indicator ($livesLeft16x9) by >= 40u",
+                livesLeft16x9 - labelRight >= 40f,
+            )
+        }
+    }
+
+    @Test
+    fun titleConfirmAndAboutModalTypographyFitsWithinCards() {
+        // Title vehicle cards & mode toggle
+        assertTrue("TITLE_UNIT_NAME_SCALE must be >= 0.52f", UiControlSpecs.TITLE_UNIT_NAME_SCALE >= 0.52f)
+        assertTrue("TITLE_UNIT_DESC_SCALE must be >= 0.44f", UiControlSpecs.TITLE_UNIT_DESC_SCALE >= 0.44f)
+        val cardInnerW = UiControlSpecs.TITLE_VEHICLE_CARD_W - 24f
+        for (name in listOf("WASP-9 HELICOPTER", "DUSTER-4 BUGGY")) {
+            val w = measureArcadeTextWidth(name, UiControlSpecs.TITLE_UNIT_NAME_SCALE)
+            assertTrue("Title unit name '$name' ($w) exceeds card inner width ($cardInnerW)", w <= cardInnerW)
+        }
+        for (desc in listOf("8-Way Flight + Focus Stream", "Variable Jump + Dual 0/45-Deg Fire")) {
+            val w = measureArcadeTextWidth(desc, UiControlSpecs.TITLE_UNIT_DESC_SCALE)
+            assertTrue("Title unit desc '$desc' ($w) exceeds card inner width ($cardInnerW)", w <= cardInnerW)
+        }
+        val bestW = measureArcadeTextWidth("BEST 999999", UiControlSpecs.TITLE_UNIT_BEST_SCALE)
+        assertTrue("Title BEST score ($bestW) exceeds card inner width ($cardInnerW)", bestW <= cardInnerW)
+        // Mode toggle centered text must stay between left pilot icon (x+38) and right swap icon (x+w-34)
+        val modeCenteredInnerW = UiControlSpecs.TITLE_MODE_TOGGLE_W - 84f
+        for (modeLabel in listOf("SOLO", "+ AI WINGMAN")) {
+            val w = measureArcadeTextWidth(modeLabel, UiControlSpecs.TITLE_MODE_TEXT_SCALE)
+            assertTrue("Title mode '$modeLabel' ($w) exceeds icon-free span ($modeCenteredInnerW)", w <= modeCenteredInnerW)
+        }
+
+        // Confirm Reset modal
+        assertTrue("CONFIRM_TITLE_SCALE must be >= 0.66f", UiControlSpecs.CONFIRM_TITLE_SCALE >= 0.66f)
+        val confirmInnerW = UiControlSpecs.CONFIRM_CARD_W - 32f
+        val confirmTitleW = measureArcadeTextWidth("RESET HIGH SCORES?", UiControlSpecs.CONFIRM_TITLE_SCALE)
+        val confirmBodyW = measureArcadeTextWidth("Clears all Wasp-9 & Duster-4 records.", UiControlSpecs.CONFIRM_BODY_SCALE)
+        assertTrue("Confirm title ($confirmTitleW) exceeds card inner width ($confirmInnerW)", confirmTitleW <= confirmInnerW)
+        assertTrue("Confirm body ($confirmBodyW) exceeds card inner width ($confirmInnerW)", confirmBodyW <= confirmInnerW)
+
+        // About modal
+        assertTrue("ABOUT_TRUST_SCALE must be in 0.45..0.46", UiControlSpecs.ABOUT_TRUST_SCALE in 0.45f..0.46f)
+        assertTrue("ABOUT_FOOTER_SCALE must be in 0.45..0.46", UiControlSpecs.ABOUT_FOOTER_SCALE in 0.45f..0.46f)
+        val aboutInnerW = UiControlSpecs.ABOUT_CARD_W - 40f
+        val trustPillInnerW = UiControlSpecs.ABOUT_TRUST_PILL_W - 32f
+        val aboutVersionW = measureArcadeTextWidth("v99.99.99 (999)  |  Happy Puppy Apps", UiControlSpecs.ABOUT_VERSION_SCALE)
+        val aboutTrustW = measureArcadeTextWidth("Offline - Ad-free - No data collected", UiControlSpecs.ABOUT_TRUST_SCALE)
+        val aboutFooterW = measureArcadeTextWidth("16-Bit Air-Ground Arcade Action  |  MIT License", UiControlSpecs.ABOUT_FOOTER_SCALE)
+        assertTrue("About version ($aboutVersionW) exceeds card inner width ($aboutInnerW)", aboutVersionW <= aboutInnerW)
+        assertTrue("About trust copy ($aboutTrustW) exceeds trust pill inner width ($trustPillInnerW)", aboutTrustW <= trustPillInnerW)
+        assertTrue("About footer ($aboutFooterW) exceeds card inner width ($aboutInnerW)", aboutFooterW <= aboutInnerW)
     }
 
     @Test
